@@ -5,5 +5,10 @@ import com.uob.mapandcatch.enums.QuestionType;
 
 import java.util.List;
 
-public record PreparedQuestion(GameType gameType, QuestionType questionType, String prompt,
-                               String imageUrl, List<String> options, String answerJson) {}
+public record PreparedQuestion(
+        GameType gameType,
+        QuestionType questionType,
+        String prompt,
+        String imageUrl,
+        List<String> options,
+        String answerJson) {}

@@ -1,10 +1,13 @@
 package com.uob.mapandcatch.controller;
 
 import com.uob.mapandcatch.dto.ApiDtos;
-import com.uob.mapandcatch.service.AuthService;
 import com.uob.mapandcatch.security.CurrentPlayer;
+import com.uob.mapandcatch.service.AuthService;
+
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,11 +15,15 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/me")
 @RequiredArgsConstructor
 public class PlayerController {
+
     private final AuthService auth;
+
     private final CurrentPlayer currentPlayer;
 
     @GetMapping
-    public ApiDtos.Profile get() { return auth.profile(auth.player(currentPlayer.id())); }
+    public ApiDtos.Profile get() {
+        return auth.profile(auth.player(currentPlayer.id()));
+    }
 
     @PutMapping
     public ApiDtos.Profile update(@Valid @RequestBody ApiDtos.ProfileUpdate input) {

@@ -3,6 +3,7 @@ package com.uob.mapandcatch.entity;
 import com.uob.mapandcatch.enums.AttemptStatus;
 import com.uob.mapandcatch.enums.BonusStatus;
 import com.uob.mapandcatch.enums.LevelType;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,6 +16,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,7 +26,9 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "player_level")
-@Getter @Setter @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PlayerLevel {
 
     @Id
@@ -93,5 +97,4 @@ public class PlayerLevel {
         this.bonusStatus = BonusStatus.NONE;
         this.startedAt = Instant.now();
     }
-
 }

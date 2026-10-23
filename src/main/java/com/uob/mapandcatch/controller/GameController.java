@@ -1,17 +1,22 @@
 package com.uob.mapandcatch.controller;
 
 import com.uob.mapandcatch.dto.ApiDtos;
-import com.uob.mapandcatch.service.GameService;
 import com.uob.mapandcatch.security.CurrentPlayer;
+import com.uob.mapandcatch.service.GameService;
+
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/game")
 @RequiredArgsConstructor
 public class GameController {
+
     private final GameService game;
+
     private final CurrentPlayer currentPlayer;
 
     @PostMapping("/answer")

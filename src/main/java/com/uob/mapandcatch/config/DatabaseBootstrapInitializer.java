@@ -20,7 +20,8 @@ public final class DatabaseBootstrapInitializer
     @Override
     public void initialize(ConfigurableApplicationContext context) {
         Environment environment = context.getEnvironment();
-        if (!environment.getProperty("mapandcatch.database.create-if-missing", Boolean.class, true)) {
+        if (!environment.getProperty(
+                "mapandcatch.database.create-if-missing", Boolean.class, true)) {
             return;
         }
 
@@ -36,12 +37,16 @@ public final class DatabaseBootstrapInitializer
             return;
         } catch (SQLException error) {
             if (!"3D000".equals(error.getSQLState())) {
-                throw new IllegalStateException("Cannot connect to PostgreSQL. Check that the server is running and the .env credentials are correct.", error);
+                throw new IllegalStateException(
+                        "Cannot connect to PostgreSQL. Check that the server is running and the"
+                                + " .env credentials are correct.",
+                        error);
             }
         }
 
         TargetDatabase target = parseTarget(targetUrl);
-        try (Connection connection = DriverManager.getConnection(target.maintenanceUrl(), username, password)) {
+        try (Connection connection =
+                DriverManager.getConnection(target.maintenanceUrl(), username, password)) {
             if (databaseExists(connection, target.name())) {
                 return;
             }
@@ -55,14 +60,16 @@ public final class DatabaseBootstrapInitializer
             }
         } catch (SQLException error) {
             throw new IllegalStateException(
-                    "Cannot create database '" + target.name() + "'. The PostgreSQL account needs CREATEDB permission.",
+                    "Cannot create database '"
+                            + target.name()
+                            + "'. The PostgreSQL account needs CREATEDB permission.",
                     error);
         }
     }
 
     private static boolean databaseExists(Connection connection, String name) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT 1 FROM pg_database WHERE datname = ?")) {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT 1 FROM pg_database WHERE datname = ?")) {
             statement.setString(1, name);
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next();
@@ -85,6 +92,5 @@ public final class DatabaseBootstrapInitializer
         return new TargetDatabase(name, path.substring(0, slash + 1) + "postgres" + query);
     }
 
-    private record TargetDatabase(String name, String maintenanceUrl) {
-    }
+    private record TargetDatabase(String name, String maintenanceUrl) {}
 }

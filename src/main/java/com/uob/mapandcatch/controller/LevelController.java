@@ -1,10 +1,12 @@
 package com.uob.mapandcatch.controller;
 
 import com.uob.mapandcatch.dto.ApiDtos;
+import com.uob.mapandcatch.security.CurrentPlayer;
 import com.uob.mapandcatch.service.GameService;
 import com.uob.mapandcatch.service.LevelService;
-import com.uob.mapandcatch.security.CurrentPlayer;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,8 +15,11 @@ import java.util.List;
 @RequestMapping("/levels")
 @RequiredArgsConstructor
 public class LevelController {
+
     private final LevelService levels;
+
     private final GameService game;
+
     private final CurrentPlayer currentPlayer;
 
     @GetMapping

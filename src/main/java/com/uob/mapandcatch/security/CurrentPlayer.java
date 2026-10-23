@@ -9,9 +9,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class CurrentPlayer {
+
     public long id() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (!(authentication instanceof JwtAuthenticationToken jwt) || !authentication.isAuthenticated()) {
+        if (!(authentication instanceof JwtAuthenticationToken jwt)
+                || !authentication.isAuthenticated()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
         try {

@@ -1,16 +1,19 @@
 package com.uob.mapandcatch.repository;
 
-import com.uob.mapandcatch.enums.AttemptStatus;
 import com.uob.mapandcatch.entity.PlayerLevel;
+import com.uob.mapandcatch.enums.AttemptStatus;
+
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import jakarta.persistence.LockModeType;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> {
+
     Optional<PlayerLevel> findByPlayer_IdAndLevelNoAndStatusIn(
             Long playerId, int levelNo, Collection<AttemptStatus> statuses);
 
@@ -25,7 +28,9 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> 
             Long playerId, int levelNo, Collection<AttemptStatus> statuses);
 
     boolean existsByPlayer_IdAndLevelNoAndStatus(Long playerId, int levelNo, AttemptStatus status);
+
     List<PlayerLevel> findByPlayer_IdOrderByLevelNoAsc(Long playerId);
+
     Optional<PlayerLevel> findFirstByPlayer_IdAndLevelNoAndStatusOrderByIdDesc(
             Long playerId, int levelNo, AttemptStatus status);
 }
