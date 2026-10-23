@@ -1,10 +1,10 @@
-package com.uob.fishquest;
+package com.uob.mapandcatch;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class FishquestApplicationTests {
+class MapAndCatchApplicationTests {
 
 	@Test
 	void contextLoads() {
