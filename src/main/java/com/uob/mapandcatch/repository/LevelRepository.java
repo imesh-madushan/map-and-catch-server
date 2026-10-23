@@ -1,7 +1,7 @@
 package com.uob.mapandcatch.repository;
 
 import com.uob.mapandcatch.enums.LevelType;
-import com.uob.mapandcatch.model.Level;
+import com.uob.mapandcatch.entity.Level;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.model;
+package com.uob.mapandcatch.entity;
 
 import com.uob.mapandcatch.enums.LevelType;
 import jakarta.persistence.Column;
@@ -8,12 +8,16 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Immutable;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
 @Entity
 @Immutable
 @Table(name = "level")
+@Getter @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Level {
 
     @Id
@@ -47,17 +51,4 @@ public class Level {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected Level() {
-    }
-
-    public Long getId() { return id; }
-    public Integer getLevelNo() { return levelNo; }
-    public LevelType getType() { return type; }
-    public int getRequiredCorrect() { return requiredCorrect; }
-    public int getSecondsPerRound() { return secondsPerRound; }
-    public Integer getStartingHearts() { return startingHearts; }
-    public int getBasePoints() { return basePoints; }
-    public int getTimeBonusPoints() { return timeBonusPoints; }
-    public Integer getBonusAfterCorrect() { return bonusAfterCorrect; }
-    public Instant getCreatedAt() { return createdAt; }
 }

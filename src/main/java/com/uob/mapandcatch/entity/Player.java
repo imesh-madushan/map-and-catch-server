@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.model;
+package com.uob.mapandcatch.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,11 +7,16 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "player")
+@Getter @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Player {
 
     @Id
@@ -22,16 +27,15 @@ public class Player {
     private String username;
 
     @Column(name = "display_name", nullable = false, length = 50)
+    @Setter
     private String displayName;
 
     @Column(name = "password_hash", nullable = false, length = 100)
+    @Setter
     private String passwordHash;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
-
-    protected Player() {
-    }
 
     public Player(String username, String displayName, String passwordHash) {
         this.username = username;
@@ -46,12 +50,4 @@ public class Player {
         }
     }
 
-    public Long getId() { return id; }
-    public String getUsername() { return username; }
-    public String getDisplayName() { return displayName; }
-    public String getPasswordHash() { return passwordHash; }
-    public Instant getCreatedAt() { return createdAt; }
-
-    public void setDisplayName(String displayName) { this.displayName = displayName; }
-    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 }
