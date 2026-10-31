@@ -1,6 +1,7 @@
 package com.uob.mapandcatch.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.uob.mapandcatch.config.CorsProperties;
 import com.uob.mapandcatch.config.RateLimitProperties;
 import com.uob.mapandcatch.repository.PlayerRepository;
 
@@ -106,9 +107,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(CorsProperties cors) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        config.setAllowedOrigins(cors.allowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
