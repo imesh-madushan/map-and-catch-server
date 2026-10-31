@@ -98,7 +98,14 @@ public class BonusService {
                 .orElseThrow(() -> GameSupport.conflict("No active bonus"));
         Instant now = Instant.now();
 
-        round.finish(RoundStatus.ABANDONED, now);
+        // A leave that arrives after the deadline counts as a timeout, so time stops at the deadline.
+        if (round.hasExpired(now)) {
+            round.finish(RoundStatus.TIMED_OUT, round.getDeadlineAt());
+        }
+        else {
+            round.finish(RoundStatus.ABANDONED, now);
+        }
+
         attempt.finishBonus();
         attempt.loseHearts(PlayerLevel.BONUS_HEARTS_LOST, now);
         return support.state(attempt);

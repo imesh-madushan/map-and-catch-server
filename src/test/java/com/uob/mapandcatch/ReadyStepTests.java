@@ -185,6 +185,29 @@ class ReadyStepTests {
     }
 
     @Test
+    void leavingFishAfterTheDeadlineStopsTheTimeAtTheDeadline() {
+        Player player = players.save(new Player("slowleave", "Slow Leave", "not-used-here"));
+        answerCorrectly(player);
+        answerCorrectly(player);
+        long fishId = bonus.play(player.getId(), 1).question().id();
+        game.ready(player.getId(), fishId);
+        GameRound round = rounds.findById(fishId).orElseThrow();
+        Instant shown = Instant.now().minusSeconds(60);
+        round.setShownAt(shown);
+        round.setDeadlineAt(shown.plusSeconds(10));
+        rounds.saveAndFlush(round);
+
+        ApiDtos.GameState state = bonus.leave(player.getId(), 1);
+
+        GameRound after = rounds.findById(fishId).orElseThrow();
+        assertEquals(RoundStatus.TIMED_OUT, after.getStatus());
+        assertEquals(after.getDeadlineAt(), after.getFinishedAt());
+        assertEquals(3, state.heartsRemaining());
+        assertEquals(BonusStatus.DONE, state.bonusStatus());
+        assertTrue(state.totalTimeSec() < 30);
+    }
+
+    @Test
     void repeatedResetKeepsTheFreshAttempt() {
         Player player = players.save(new Player("reset", "Reset", "not-used-here"));
         long first = game.start(player.getId(), 1).attemptId();
