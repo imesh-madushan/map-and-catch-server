@@ -43,23 +43,15 @@ import java.util.List;
 @Transactional
 @AutoConfigureMockMvc
 class GameFlowTests {
-
     @Autowired JdbcTemplate jdbc;
-
     @Autowired PlayerRepository players;
-
     @Autowired GameRoundRepository rounds;
-
     @Autowired GameService game;
-
     @Autowired AuthService auth;
-
     @Autowired JwtDecoder decoder;
-
     @Autowired MockMvc mvc;
 
     @MockitoBean CountryApiClient countries;
-
     @MockitoBean FishApiClient fish;
 
     @BeforeEach

@@ -12,7 +12,6 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 public class LeaderboardController {
-
     private final LeaderboardService leaderboard;
 
     @GetMapping("/leaderboard")

@@ -8,13 +8,9 @@ import java.time.Instant;
 import java.util.List;
 
 public final class ApiDtos {
-
     private ApiDtos() {}
 
-    public record Register(
-            @NotBlank @Size(max = 30) String username,
-            @NotBlank @Size(max = 50) String displayName,
-            @NotBlank @Size(min = 8) String password) {}
+    public record Register(@NotBlank @Size(max = 30) String username, @NotBlank @Size(max = 50) String displayName, @NotBlank @Size(min = 8) String password) {}
 
     public record Login(@NotBlank String username, @NotBlank String password) {}
 
@@ -24,8 +20,7 @@ public final class ApiDtos {
 
     public record ProfileUpdate(@NotBlank @Size(max = 50) String displayName) {}
 
-    public record PasswordUpdate(
-            @NotBlank String currentPassword, @NotBlank @Size(min = 8) String newPassword) {}
+    public record PasswordUpdate(@NotBlank String currentPassword, @NotBlank @Size(min = 8) String newPassword) {}
 
     public record LevelView(
             int levelNo,
@@ -63,11 +58,9 @@ public final class ApiDtos {
 
     public record WorldAnswer(@NotNull Long roundId, @NotBlank String choice) {}
 
-    public record FishAnswer(
-            @NotNull Long roundId, @NotNull @Min(0) Integer fish, @NotNull @Min(0) Integer chest) {}
+    public record FishAnswer(@NotNull Long roundId, @NotNull @Min(0) Integer fish, @NotNull @Min(0) Integer chest) {}
 
-    public record AnswerResult(
-            boolean correct, int heartsLost, int pointsEarned, GameState state) {}
+    public record AnswerResult(boolean correct, int heartsLost, int pointsEarned, GameState state) {}
 
     public record LeaderboardEntry(long playerId, String displayName, long points, int levelNo) {}
 }

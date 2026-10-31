@@ -9,16 +9,17 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class CurrentPlayer {
-
     public long id() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (!(authentication instanceof JwtAuthenticationToken jwt)
-                || !authentication.isAuthenticated()) {
+
+        if (!(authentication instanceof JwtAuthenticationToken jwt) || !authentication.isAuthenticated()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
+
         try {
             return Long.parseLong(jwt.getToken().getSubject());
-        } catch (NumberFormatException | NullPointerException error) {
+        }
+        catch (NumberFormatException | NullPointerException error) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid player identity");
         }
     }

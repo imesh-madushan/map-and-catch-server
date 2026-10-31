@@ -15,11 +15,8 @@ import java.util.List;
 @RequestMapping("/levels")
 @RequiredArgsConstructor
 public class LevelController {
-
     private final LevelService levels;
-
     private final GameService game;
-
     private final CurrentPlayer currentPlayer;
 
     @GetMapping

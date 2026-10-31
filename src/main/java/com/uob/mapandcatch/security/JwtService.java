@@ -16,22 +16,18 @@ import java.time.Instant;
 @Service
 @RequiredArgsConstructor
 public class JwtService {
-
     private final JwtEncoder encoder;
 
     public String issue(Player player) {
         Instant now = Instant.now();
-        JwtClaimsSet claims =
-                JwtClaimsSet.builder()
-                        .issuer("map-and-catch")
-                        .issuedAt(now)
-                        .expiresAt(now.plusSeconds(86400))
-                        .subject(player.getId().toString())
-                        .claim("username", player.getUsername())
-                        .build();
-        return encoder.encode(
-                        JwtEncoderParameters.from(
-                                JwsHeader.with(MacAlgorithm.HS256).build(), claims))
-                .getTokenValue();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("map-and-catch")
+                .issuedAt(now)
+                .expiresAt(now.plusSeconds(86400))
+                .subject(player.getId().toString())
+                .claim("username", player.getUsername())
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 }

@@ -16,47 +16,38 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-
     private final PlayerRepository players;
-
     private final PasswordEncoder passwords;
-
     private final JwtService tokens;
 
     @Transactional
     public ApiDtos.Token register(ApiDtos.Register input) {
         String username = input.username().trim();
+
         if (players.existsByUsername(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is taken");
         }
-        Player player =
-                players.save(
-                        new Player(
-                                username,
-                                input.displayName().trim(),
-                                passwords.encode(input.password())));
-        return token(player);
+
+        Player player = new Player(username, input.displayName().trim(), passwords.encode(input.password()));
+        return token(players.save(player));
     }
 
     public ApiDtos.Token login(ApiDtos.Login input) {
         Player player = players.findByUsername(input.username().trim()).orElse(null);
+
         if (player == null || !passwords.matches(input.password(), player.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
+
         return token(player);
     }
 
     public Player player(long id) {
-        return players.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return players.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
     public ApiDtos.Profile profile(Player player) {
-        return new ApiDtos.Profile(
-                player.getId(),
-                player.getUsername(),
-                player.getDisplayName(),
-                player.getCreatedAt());
+        return new ApiDtos.Profile(player.getId(), player.getUsername(), player.getDisplayName(), player.getCreatedAt());
     }
 
     @Transactional
@@ -68,18 +59,14 @@ public class AuthService {
     @Transactional
     public void changePassword(Player player, ApiDtos.PasswordUpdate input) {
         if (!passwords.matches(input.currentPassword(), player.getPasswordHash())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Current password is incorrect");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
+
         player.setPasswordHash(passwords.encode(input.newPassword()));
         players.save(player);
     }
 
     private ApiDtos.Token token(Player player) {
-        return new ApiDtos.Token(
-                tokens.issue(player),
-                player.getId(),
-                player.getUsername(),
-                player.getDisplayName());
+        return new ApiDtos.Token(tokens.issue(player), player.getId(), player.getUsername(), player.getDisplayName());
     }
 }

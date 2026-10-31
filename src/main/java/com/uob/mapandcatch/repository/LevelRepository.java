@@ -11,8 +11,7 @@ public interface LevelRepository extends JpaRepository<Level, Long> {
 
     Optional<Level> findByLevelNoAndType(int levelNo, LevelType type);
 
-    Optional<Level> findFirstByTypeAndLevelNoLessThanEqualOrderByLevelNoDesc(
-            LevelType type, int levelNo);
+    Optional<Level> findFirstByTypeAndLevelNoLessThanEqualOrderByLevelNoDesc(LevelType type, int levelNo);
 
     Optional<Level> findByTypeAndLevelNoIsNull(LevelType type);
 }

@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface GameRoundRepository extends JpaRepository<GameRound, Long> {
-
     Optional<GameRound> findFirstByPlayerLevel_IdAndStatus(Long attemptId, RoundStatus status);
 
     long countByPlayerLevel_Id(Long attemptId);

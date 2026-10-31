@@ -16,9 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> {
-
-    Optional<PlayerLevel> findByPlayer_IdAndLevelNoAndStatusIn(
-            Long playerId, int levelNo, Collection<AttemptStatus> statuses);
+    Optional<PlayerLevel> findByPlayer_IdAndLevelNoAndStatusIn(Long playerId, int levelNo, Collection<AttemptStatus> statuses);
 
     Optional<PlayerLevel> findByPlayer_IdAndStatus(Long playerId, AttemptStatus status);
 
@@ -40,17 +38,14 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> 
             group by p.id, p.displayName, a.levelNo
             order by sum(a.points + a.bonusPoints) desc, p.displayName, p.id
             """)
-    List<ApiDtos.LeaderboardEntry> levelLeaderboard(
-            @Param("statuses") Collection<AttemptStatus> statuses, @Param("levelNo") int levelNo);
+    List<ApiDtos.LeaderboardEntry> levelLeaderboard(@Param("statuses") Collection<AttemptStatus> statuses, @Param("levelNo") int levelNo);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<PlayerLevel> findWithLockByPlayer_IdAndLevelNoAndStatusIn(
-            Long playerId, int levelNo, Collection<AttemptStatus> statuses);
+    Optional<PlayerLevel> findWithLockByPlayer_IdAndLevelNoAndStatusIn(Long playerId, int levelNo, Collection<AttemptStatus> statuses);
 
     boolean existsByPlayer_IdAndLevelNoAndStatus(Long playerId, int levelNo, AttemptStatus status);
 
     List<PlayerLevel> findByPlayer_IdOrderByLevelNoAsc(Long playerId);
 
-    Optional<PlayerLevel> findFirstByPlayer_IdAndLevelNoAndStatusOrderByIdDesc(
-            Long playerId, int levelNo, AttemptStatus status);
+    Optional<PlayerLevel> findFirstByPlayer_IdAndLevelNoAndStatusOrderByIdDesc(Long playerId, int levelNo, AttemptStatus status);
 }

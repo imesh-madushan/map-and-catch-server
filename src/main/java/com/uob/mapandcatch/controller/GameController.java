@@ -14,9 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/game")
 @RequiredArgsConstructor
 public class GameController {
-
     private final GameService game;
-
     private final CurrentPlayer currentPlayer;
 
     @PostMapping("/answer")

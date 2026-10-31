@@ -12,16 +12,13 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 /** Creates the local PostgreSQL database before Flyway creates its tables. */
-public final class DatabaseBootstrapInitializer
-        implements ApplicationContextInitializer<ConfigurableApplicationContext> {
-
+public final class DatabaseBootstrapInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
     private static final String URL_PREFIX = "jdbc:postgresql://";
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {
         Environment environment = context.getEnvironment();
-        if (!environment.getProperty(
-                "mapandcatch.database.create-if-missing", Boolean.class, true)) {
+        if (!environment.getProperty("mapandcatch.database.create-if-missing", Boolean.class, true)) {
             return;
         }
 
@@ -35,41 +32,40 @@ public final class DatabaseBootstrapInitializer
 
         try (Connection ignored = DriverManager.getConnection(targetUrl, username, password)) {
             return;
-        } catch (SQLException error) {
+        }
+        catch (SQLException error) {
             if (!"3D000".equals(error.getSQLState())) {
                 throw new IllegalStateException(
-                        "Cannot connect to PostgreSQL. Check that the server is running and the"
-                                + " .env credentials are correct.",
+                        "Cannot connect to PostgreSQL. Check that the server is running and the .env credentials are correct.",
                         error);
             }
         }
 
         TargetDatabase target = parseTarget(targetUrl);
-        try (Connection connection =
-                DriverManager.getConnection(target.maintenanceUrl(), username, password)) {
+        try (Connection connection = DriverManager.getConnection(target.maintenanceUrl(), username, password)) {
             if (databaseExists(connection, target.name())) {
                 return;
             }
+
             try (Statement statement = connection.createStatement()) {
                 statement.execute("CREATE DATABASE \"" + target.name() + "\"");
-            } catch (SQLException error) {
+            }
+            catch (SQLException error) {
                 // Another application instance may have created it after the existence check.
                 if (!"42P04".equals(error.getSQLState())) {
                     throw error;
                 }
             }
-        } catch (SQLException error) {
+        }
+        catch (SQLException error) {
             throw new IllegalStateException(
-                    "Cannot create database '"
-                            + target.name()
-                            + "'. The PostgreSQL account needs CREATEDB permission.",
+                    "Cannot create database '" + target.name() + "'. The PostgreSQL account needs CREATEDB permission.",
                     error);
         }
     }
 
     private static boolean databaseExists(Connection connection, String name) throws SQLException {
-        try (PreparedStatement statement =
-                connection.prepareStatement("SELECT 1 FROM pg_database WHERE datname = ?")) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT 1 FROM pg_database WHERE datname = ?")) {
             statement.setString(1, name);
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next();

@@ -19,7 +19,6 @@ import java.time.Instant;
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GameRound {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

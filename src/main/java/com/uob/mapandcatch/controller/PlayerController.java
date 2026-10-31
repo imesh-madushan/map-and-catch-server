@@ -15,9 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/me")
 @RequiredArgsConstructor
 public class PlayerController {
-
     private final AuthService auth;
-
     private final CurrentPlayer currentPlayer;
 
     @GetMapping
