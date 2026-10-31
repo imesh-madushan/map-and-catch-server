@@ -104,7 +104,7 @@ public class CountryApiClient {
 
             cache = List.copyOf(countries);
             cachedAt = Instant.now();
-            log.debug("Country API: loaded and cached {} usable countries", cache.size());
+            log.debug("Country API: loaded and cached {} usable countries, for example {} with flag {}", cache.size(), cache.get(0).name(), cache.get(0).flagUrl());
             return cache;
         }
         catch (Exception e) {
