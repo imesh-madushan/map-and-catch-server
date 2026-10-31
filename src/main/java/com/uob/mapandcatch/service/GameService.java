@@ -130,9 +130,9 @@ public class GameService {
                 question.imageUrl(),
                 "{}",
                 json.writeValueAsString(Map.of("fish", question.fish(), "chest", question.chest())),
-                now,
-                now.plusSeconds(levels.bonusSettings().getSecondsPerRound()));
+                now);
 
+        gameRound.start(now, levels.bonusSettings().getSecondsPerRound());
         rounds.save(gameRound);
         attempt.setBonusStatus(BonusStatus.ACTIVE);
         return state(attempt);
@@ -306,8 +306,9 @@ public class GameService {
                 question.imageUrl(),
                 json.writeValueAsString(question.options()),
                 question.answerJson(),
-                now,
-                now.plusSeconds(attempt.getLevel().getSecondsPerRound()));
+                now);
+
+        gameRound.start(now, attempt.getLevel().getSecondsPerRound());
         rounds.save(gameRound);
     }
 

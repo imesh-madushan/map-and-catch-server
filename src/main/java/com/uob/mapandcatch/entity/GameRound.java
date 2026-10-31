@@ -54,10 +54,13 @@ public class GameRound {
     @Column(name = "answer_data", nullable = false, columnDefinition = "text")
     private String answerData;
 
-    @Column(name = "shown_at", nullable = false)
+    @Column(name = "prepared_at", nullable = false)
+    private Instant preparedAt;
+
+    @Column(name = "shown_at")
     private Instant shownAt;
 
-    @Column(name = "deadline_at", nullable = false)
+    @Column(name = "deadline_at")
     private Instant deadlineAt;
 
     @Column(name = "finished_at")
@@ -76,18 +79,22 @@ public class GameRound {
             String imageUrl,
             String questionData,
             String answerData,
-            Instant shownAt,
-            Instant deadlineAt) {
+            Instant preparedAt) {
         this.playerLevel = playerLevel;
         this.roundNo = roundNo;
         this.gameType = gameType;
         this.questionType = questionType;
-        this.status = RoundStatus.ACTIVE;
+        this.status = RoundStatus.PREPARED;
         this.prompt = prompt;
         this.imageUrl = imageUrl;
         this.questionData = questionData;
         this.answerData = answerData;
-        this.shownAt = shownAt;
-        this.deadlineAt = deadlineAt;
+        this.preparedAt = preparedAt;
+    }
+
+    public void start(Instant now, int seconds) {
+        this.status = RoundStatus.ACTIVE;
+        this.shownAt = now;
+        this.deadlineAt = now.plusSeconds(seconds);
     }
 }
