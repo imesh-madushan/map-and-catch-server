@@ -2,7 +2,7 @@
 
 Java 21, Spring Boot, JPA and Flyway. The migrations and the tests both use PostgreSQL. Copy `.env.example` to `.env` and set the database credentials, a random JWT secret of at least 32 bytes, and the REST Countries API key. Never commit `.env`.
 
-Every setting in `.env.example` is required, and nothing has a built-in default: the database address, the ports, the country and Fish API addresses, the allowed web addresses and the mode. The server stops at startup and names any setting that is missing or empty (`COUNTRIES_API_KEY` is only needed when `ENVIRONMENT=production`, and `LOCAL_IMAGE_URL` only when `ENVIRONMENT=local`).
+Every setting in `.env.example` is required, and nothing has a built-in default: the database address, the ports, the country and Fish API addresses, the allowed web addresses and the mode. The server stops at startup and names any setting that is missing or empty.
 
 The single Maven project uses `controller`, `dto`, `entity`, `enums`, `repository`, `service`, `client`, `security`, `config`, and `exception` packages under `com.uob.mapandcatch`. Spring Security verifies bearer tokens before controllers run. Controllers get the verified player ID through `CurrentPlayer`; `JwtService` issues tokens during registration and login. Business errors use a common response with `timestamp`, `status`, `code`, `message`, and `path`.
 
@@ -44,7 +44,7 @@ Usernames are case-insensitive: `Imesh` and `imesh` are the same account, and th
 
 The leaderboard orders players by more points, then less total playing time, then fewer mistakes. Players equal on all three share the same `rank` (1, 1, 3) and are listed alphabetically. RESET and practice attempts are never counted.
 
-The server runs in one of two modes, set with `ENVIRONMENT` in `.env` (default `production`). In `production` it uses the real country API and the database `map_and_catch`. In `local` it uses 20 built-in countries with placeholder flag images (no country API key needed) and its own database, `map_and_catch_local`, which is created on first start, so real players and real progress are never touched. The Fish bonus calls the real Fish API in both modes. Attempts started in local mode are marked `practice: true` in the game state and are left out of every leaderboard. Both modes use the same port (`PORT`). The mode is logged when the server starts.
+The server runs in one of two environments, set with `ENVIRONMENT` in `.env` (`local` or `production`, no default). Both use the real country API and the real Fish API. `production` uses the database `map_and_catch`. `local` uses its own database, `map_and_catch_local`, which is created on first start, so real players and real progress are never touched. In `local` the question also carries an `answer` field with the correct answer once the player pressed Ready, so developers can test without guessing; production never sends it. Because of that the server refuses to start in `local` when `CORS_ALLOWED_ORIGINS` lists anything but localhost addresses. Attempts started in local mode are marked `practice: true` in the game state and are left out of every leaderboard. Both environments use the same port (`PORT`). The environment is logged when the server starts.
 
 Local data stays between restarts. To empty it, start once with `LOCAL_RESET=true`: the local database is dropped and created again empty. `LOCAL_RESET` is ignored in production and only ever touches a database whose name ends in `_local`. Remove it before the next start.
 

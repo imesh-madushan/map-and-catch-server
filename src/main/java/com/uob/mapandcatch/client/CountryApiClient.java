@@ -1,6 +1,7 @@
 package com.uob.mapandcatch.client;
 
 import com.uob.mapandcatch.config.CountryApiProperties;
+import com.uob.mapandcatch.config.EnvironmentProperties;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,29 +26,12 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class CountryApiClient {
-    public record Country(String name, String capital, String flagUrl) {}
-
-    private static final List<String[]> LOCAL_COUNTRIES = List.of(
-            new String[] {"Germany", "Berlin"},
-            new String[] {"France", "Paris"},
-            new String[] {"Japan", "Tokyo"},
-            new String[] {"Canada", "Ottawa"},
-            new String[] {"Italy", "Rome"},
-            new String[] {"Spain", "Madrid"},
-            new String[] {"Brazil", "Brasilia"},
-            new String[] {"Australia", "Canberra"},
-            new String[] {"Egypt", "Cairo"},
-            new String[] {"Kenya", "Nairobi"},
-            new String[] {"Norway", "Oslo"},
-            new String[] {"Sweden", "Stockholm"},
-            new String[] {"Mexico", "Mexico City"},
-            new String[] {"Argentina", "Buenos Aires"},
-            new String[] {"Peru", "Lima"},
-            new String[] {"Thailand", "Bangkok"},
-            new String[] {"Vietnam", "Hanoi"},
-            new String[] {"Poland", "Warsaw"},
-            new String[] {"Greece", "Athens"},
-            new String[] {"Portugal", "Lisbon"});
+    /** The region and currency are empty when the country has no clear value for them. */
+    public record Country(String name, String capital, String flagUrl, String region, String currency) {
+        public Country(String name, String capital, String flagUrl) {
+            this(name, capital, flagUrl, "", "");
+        }
+    }
 
     private static final int PAGE_SIZE = 100;
     private static final int[] OFFSETS = {0, 100, 200};
@@ -55,21 +39,16 @@ public class CountryApiClient {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper json;
     private final CountryApiProperties properties;
+    private final EnvironmentProperties environment;
 
     private List<Country> cache = List.of();
     private Instant cachedAt = Instant.EPOCH;
 
     public boolean isPractice() {
-        return properties.mode() == CountryApiProperties.Mode.LOCAL;
+        return environment.isLocal();
     }
 
     public synchronized List<Country> countries() {
-        if (isPractice()) {
-            List<Country> local = localCountries();
-            log.debug("Country API: local mode, using {} built-in countries", local.size());
-            return local;
-        }
-
         if (!cache.isEmpty() && cachedAt.isAfter(Instant.now().minus(Duration.ofDays(1)))) {
             log.debug("Country API: using {} cached countries", cache.size());
             return cache;
@@ -113,15 +92,9 @@ public class CountryApiClient {
         }
     }
 
-    private List<Country> localCountries() {
-        return LOCAL_COUNTRIES.stream()
-                .map(pair -> new Country(pair[0], pair[1], properties.placeholderImageUrl() + pair[0].replace(' ', '+')))
-                .toList();
-    }
-
     private JsonNode fetchPage(int offset) throws Exception {
         String uri = properties.baseUrl() + "?limit=" + PAGE_SIZE + "&offset=" + offset
-                + "&response_fields=names.common,capitals,flag.url_png";
+                + "&response_fields=names.common,capitals,flag.url_png,region,currencies";
         HttpRequest request = HttpRequest.newBuilder(URI.create(uri))
                 .timeout(Duration.ofSeconds(10))
                 .header("Authorization", "Bearer " + properties.apiKey())
@@ -144,7 +117,7 @@ public class CountryApiClient {
         return objects;
     }
 
-    private Country toCountry(JsonNode item) {
+    Country toCountry(JsonNode item) {
         String name = item.path("names").path("common").asText("");
         JsonNode capitals = item.path("capitals");
         String capital = capitals.isArray() && !capitals.isEmpty() ? capitals.get(0).path("name").asText("") : "";
@@ -154,6 +127,11 @@ public class CountryApiClient {
             return null;
         }
 
-        return new Country(name, capital, flag);
+        String region = item.path("region").asText("");
+        JsonNode currencies = item.path("currencies");
+        // Only a country with exactly one currency gets currency questions, so the answer is clear.
+        String currency = currencies.isArray() && currencies.size() == 1 ? currencies.get(0).path("name").asText("") : "";
+
+        return new Country(name, capital, flag, region, currency);
     }
 }

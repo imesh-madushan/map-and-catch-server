@@ -2,6 +2,8 @@ package com.uob.mapandcatch.dto;
 
 import com.uob.mapandcatch.enums.*;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import jakarta.validation.constraints.*;
 
 import java.time.Instant;
@@ -45,7 +47,9 @@ public final class ApiDtos {
             String imageUrl,
             List<String> options,
             Instant shownAt,
-            Instant deadlineAt) {}
+            Instant deadlineAt,
+            // Only sent when the server runs with ENVIRONMENT=local, so developers can test without guessing.
+            @JsonInclude(JsonInclude.Include.NON_NULL) String answer) {}
 
     public record GameState(
             long attemptId,

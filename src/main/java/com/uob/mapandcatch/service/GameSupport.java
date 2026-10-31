@@ -1,5 +1,6 @@
 package com.uob.mapandcatch.service;
 
+import com.uob.mapandcatch.config.EnvironmentProperties;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.*;
 import com.uob.mapandcatch.enums.*;
@@ -25,6 +26,7 @@ class GameSupport {
     private final GameRoundRepository rounds;
     private final RoundGuessRepository guesses;
     private final ObjectMapper json;
+    private final EnvironmentProperties environment;
 
     /** Result of the first short transaction of start and play: either finished, or the API must be called. */
     record Plan(ApiDtos.GameState done, int roundNo) {}
@@ -124,6 +126,7 @@ class GameSupport {
                     round.getImageUrl(),
                     List.of(),
                     null,
+                    null,
                     null);
         }
 
@@ -136,6 +139,7 @@ class GameSupport {
                 round.getImageUrl(),
                 round.getGameType() == GameType.WORLD ? options(round) : List.of(),
                 round.getShownAt(),
-                round.getDeadlineAt());
+                round.getDeadlineAt(),
+                environment.isLocal() && round.getGameType() == GameType.WORLD ? answer(round, "choice") : null);
     }
 }

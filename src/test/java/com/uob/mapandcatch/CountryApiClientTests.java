@@ -7,38 +7,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.uob.mapandcatch.client.CountryApiClient;
 import com.uob.mapandcatch.config.CountryApiProperties;
+import com.uob.mapandcatch.config.EnvironmentProperties;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 class CountryApiClientTests {
     @Test
-    void practiceModeServesPlaceholderCountriesWithoutAnApiKey() {
-        CountryApiClient client = client(CountryApiProperties.Mode.LOCAL, "");
+    void bothEnvironmentsNeedTheApiKey() {
+        for (EnvironmentProperties.Mode mode : EnvironmentProperties.Mode.values()) {
+            CountryApiClient client = client(mode, "");
 
-        List<CountryApiClient.Country> countries = client.countries();
+            ResponseStatusException error = assertThrows(ResponseStatusException.class, client::countries);
 
-        assertTrue(client.isPractice());
-        assertTrue(countries.size() >= 4);
-        assertTrue(countries.stream().noneMatch(country -> country.name().equals("India")));
-        assertTrue(countries.stream().allMatch(country -> country.flagUrl().startsWith("https://placehold.co/")));
-        assertEquals(countries.size(), countries.stream().map(CountryApiClient.Country::name).distinct().count());
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+        }
     }
 
     @Test
-    void liveModeStillNeedsTheApiKey() {
-        CountryApiClient client = client(CountryApiProperties.Mode.PRODUCTION, "");
-
-        ResponseStatusException error = assertThrows(ResponseStatusException.class, client::countries);
-
-        assertFalse(client.isPractice());
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+    void theLocalEnvironmentMarksAttemptsAsPractice() {
+        assertTrue(client(EnvironmentProperties.Mode.LOCAL, "key").isPractice());
+        assertFalse(client(EnvironmentProperties.Mode.PRODUCTION, "key").isPractice());
     }
 
-    private CountryApiClient client(CountryApiProperties.Mode mode, String apiKey) {
-        return new CountryApiClient(null, new CountryApiProperties("https://example.test", apiKey, mode, "https://placehold.co/600x400/png?text="));
+    private CountryApiClient client(EnvironmentProperties.Mode mode, String apiKey) {
+        return new CountryApiClient(
+                null, new CountryApiProperties("https://example.test", apiKey), new EnvironmentProperties(mode));
     }
 }
