@@ -24,7 +24,7 @@ public class AuthService {
     public ApiDtos.Token register(ApiDtos.Register input) {
         String username = input.username().trim();
 
-        if (players.existsByUsername(username)) {
+        if (players.existsByUsernameIgnoreCase(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is taken");
         }
 
@@ -33,7 +33,7 @@ public class AuthService {
     }
 
     public ApiDtos.Token login(ApiDtos.Login input) {
-        Player player = players.findByUsername(input.username().trim()).orElse(null);
+        Player player = players.findByUsernameIgnoreCase(input.username().trim()).orElse(null);
 
         if (player == null || !passwords.matches(input.password(), player.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");

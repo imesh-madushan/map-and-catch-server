@@ -11,9 +11,9 @@ import java.util.Optional;
 
 public interface PlayerRepository extends JpaRepository<Player, Long> {
 
-    Optional<Player> findByUsername(String username);
+    Optional<Player> findByUsernameIgnoreCase(String username);
 
-    boolean existsByUsername(String username);
+    boolean existsByUsernameIgnoreCase(String username);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Player> findWithLockById(Long id);
