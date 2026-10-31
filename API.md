@@ -21,7 +21,7 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | POST | `/game/answer` | `roundId`, `choice`, `requestId` |
 | POST | `/game/bonus/{levelNo}/play` | Prepare the Fish bonus image (call `ready` to start it) |
 | POST | `/game/bonus/{levelNo}/skip` | Skip pending bonus |
-| POST | `/game/bonus/{levelNo}/leave` | Leave active bonus and lose two hearts |
+| POST | `/game/bonus/{levelNo}/leave` | Leave the active bonus on purpose and lose two hearts |
 | POST | `/game/bonus/answer` | `roundId`, `fish`, `chest`, `requestId` |
 | GET | `/leaderboard?level=1` | Overall or numbered-level ranking |
 
@@ -29,7 +29,7 @@ A new question is first returned as `PREPARED`: only `imageUrl` is sent, `prompt
 
 Every answer needs a `requestId` (any unique text up to 64 characters, for example a UUID). Create a new one for each click or guess and reuse the same one only when you resend a request after a network failure. The server saves it with the guess; a repeated `requestId` returns the saved result without charging a heart or awarding points again, even after the round has closed.
 
-The browser displays `deadlineAt` but the server decides whether an answer was timely. A correct World answer closes the round. A wrong answer costs one heart and keeps the same round open. Call `/levels/{number}/start` after a closed round to receive the next question. A pending Fish offer has no question until the player chooses. A Fish bonus left after Ready, including by browser close, is settled as a two-heart loss when the player next resumes; leaving before Ready costs nothing.
+The browser displays `deadlineAt` but the server decides whether an answer was timely. A correct World answer closes the round. A wrong answer costs one heart and keeps the same round open. Call `/levels/{number}/start` after a closed round to receive the next question. A pending Fish offer has no question until the player chooses. A refresh or reopened page never costs hearts: calling `start` returns the same running round with the same `deadlineAt`, and the timer keeps running while the page was away. This is the same for World and Fish rounds. A Fish bonus costs two hearts only when the player presses Leave, answers wrongly, or returns after the deadline (one loss, settled once); leaving before Ready costs nothing.
 
 Practice mode is for API testing only. Set `COUNTRIES_MODE=practice` in `.env` to use 20 built-in countries with placeholder flag images instead of the country API. Attempts started in practice mode are marked `practice: true` in the game state and are left out of every leaderboard. Practice progress is saved in the same database, so use a separate database for testing.
 

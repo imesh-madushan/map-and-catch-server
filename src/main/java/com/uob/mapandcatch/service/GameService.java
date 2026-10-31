@@ -215,13 +215,18 @@ public class GameService {
     private void settleOpenRound(PlayerLevel attempt, GameRound round) {
         Instant now = Instant.now();
 
+        // A refresh or reopened page just returns the running round, the timer keeps running.
+        if (!round.hasExpired(now)) {
+            return;
+        }
+
+        round.finish(RoundStatus.TIMED_OUT, round.getDeadlineAt());
+
         if (round.getGameType() == GameType.FISH_BONUS) {
-            round.finish(RoundStatus.ABANDONED, now);
             attempt.finishBonus();
             attempt.loseHearts(PlayerLevel.BONUS_HEARTS_LOST, now);
         }
-        else if (round.hasExpired(now)) {
-            round.finish(RoundStatus.TIMED_OUT, round.getDeadlineAt());
+        else {
             attempt.loseHearts(PlayerLevel.WORLD_HEARTS_LOST, now);
         }
     }

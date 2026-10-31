@@ -183,6 +183,43 @@ class ReadyStepTests {
         assertEquals(RoundStatus.ABANDONED, rounds.findById(fishId).orElseThrow().getStatus());
     }
 
+    @Test
+    void refreshDuringFishBonusReturnsTheSameRoundWithoutLosingHearts() {
+        Player player = players.save(new Player("refresh", "Refresh", "not-used-here"));
+        answerCorrectly(player);
+        answerCorrectly(player);
+        long fishId = bonus.play(player.getId(), 1).question().id();
+        ApiDtos.Question started = game.ready(player.getId(), fishId).question();
+
+        ApiDtos.GameState refreshed = game.start(player.getId(), 1);
+
+        assertEquals(fishId, refreshed.question().id());
+        assertEquals(RoundStatus.ACTIVE, refreshed.question().status());
+        assertEquals(started.deadlineAt(), refreshed.question().deadlineAt());
+        assertEquals(5, refreshed.heartsRemaining());
+        assertEquals(BonusStatus.ACTIVE, refreshed.bonusStatus());
+    }
+
+    @Test
+    void returningAfterTheFishDeadlineCostsTwoHeartsOnce() {
+        Player player = players.save(new Player("expired", "Expired", "not-used-here"));
+        answerCorrectly(player);
+        answerCorrectly(player);
+        long fishId = bonus.play(player.getId(), 1).question().id();
+        game.ready(player.getId(), fishId);
+        GameRound round = rounds.findById(fishId).orElseThrow();
+        round.setDeadlineAt(Instant.now().minusSeconds(1));
+        rounds.saveAndFlush(round);
+
+        ApiDtos.GameState first = game.start(player.getId(), 1);
+        ApiDtos.GameState second = game.start(player.getId(), 1);
+
+        assertEquals(3, first.heartsRemaining());
+        assertEquals(3, second.heartsRemaining());
+        assertEquals(BonusStatus.DONE, first.bonusStatus());
+        assertEquals(RoundStatus.TIMED_OUT, rounds.findById(fishId).orElseThrow().getStatus());
+    }
+
     private void answerCorrectly(Player player) {
         ApiDtos.GameState state = game.start(player.getId(), 1);
         game.ready(player.getId(), state.question().id());
