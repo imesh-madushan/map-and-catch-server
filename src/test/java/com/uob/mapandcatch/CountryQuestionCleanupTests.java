@@ -65,6 +65,7 @@ class CountryQuestionCleanupTests {
         game.ready(player.getId(), first.question().id());
         GameRound round = rounds.findById(first.question().id()).orElseThrow();
         Instant shown = Instant.now().minus(Duration.ofDays(3));
+        round.setPreparedAt(shown);
         round.setShownAt(shown);
         round.setDeadlineAt(shown.plusSeconds(40));
         rounds.saveAndFlush(round);
@@ -80,6 +81,23 @@ class CountryQuestionCleanupTests {
         cleanup.purgeExpiredCountryContent();
 
         assertEquals(4, round.getPlayerLevel().getHeartsRemaining());
+    }
+
+    @Test
+    void unstartedRoundIsReleasedAfterTheWindow() {
+        Player stale = players.save(new Player("stale", "Stale", "not-used-here"));
+        Player fresh = players.save(new Player("recent", "Recent", "not-used-here"));
+        long staleId = game.start(stale.getId(), 1).question().id();
+        long freshId = game.start(fresh.getId(), 1).question().id();
+        GameRound round = rounds.findById(staleId).orElseThrow();
+        round.setPreparedAt(Instant.now().minus(Duration.ofMinutes(6)));
+        rounds.saveAndFlush(round);
+
+        cleanup.releaseStalePreparedRounds();
+
+        assertEquals(RoundStatus.ABANDONED, round.getStatus());
+        assertEquals(5, round.getPlayerLevel().getHeartsRemaining());
+        assertEquals(RoundStatus.PREPARED, rounds.findById(freshId).orElseThrow().getStatus());
     }
 
     @Test

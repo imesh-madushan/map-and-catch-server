@@ -33,12 +33,29 @@ public class CountryQuestionCleanup {
 
     @Transactional
     @Scheduled(fixedDelay = 60000)
+    public void releaseStalePreparedRounds() {
+        Instant cutoff = Instant.now().minus(GameRules.PREPARED_WINDOW);
+
+        for (GameRound round : rounds.findByStatusAndPreparedAtBefore(RoundStatus.PREPARED, cutoff)) {
+            players.findWithLockById(round.getPlayerLevel().getPlayer().getId()).orElseThrow();
+            entityManager.refresh(round);
+
+            // The player may have pressed Ready while we waited for the lock.
+            if (round.getStatus() == RoundStatus.PREPARED) {
+                round.setStatus(RoundStatus.ABANDONED);
+                round.setFinishedAt(Instant.now());
+            }
+        }
+    }
+
+    @Transactional
+    @Scheduled(fixedDelay = 60000)
     public void purgeExpiredCountryContent() {
         // Country facts may have spent up to one day in the API client's cache.
         Instant cutoff = Instant.now().minus(Duration.ofDays(2)).plus(Duration.ofMinutes(2));
 
         // Rounds that were already purged are left out by the query, so this stays small.
-        for (GameRound round : rounds.findByGameTypeAndShownAtBeforeAndAnswerDataNot(GameType.WORLD, cutoff, PURGED)) {
+        for (GameRound round : rounds.findByGameTypeAndPreparedAtBeforeAndAnswerDataNot(GameType.WORLD, cutoff, PURGED)) {
             players.findWithLockById(round.getPlayerLevel().getPlayer().getId()).orElseThrow();
             entityManager.refresh(round);
 

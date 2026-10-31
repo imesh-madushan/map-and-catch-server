@@ -15,5 +15,7 @@ public interface GameRoundRepository extends JpaRepository<GameRound, Long> {
 
     long countByPlayerLevel_Id(Long attemptId);
 
-    List<GameRound> findByGameTypeAndShownAtBeforeAndAnswerDataNot(GameType type, Instant cutoff, String answerData);
+    List<GameRound> findByGameTypeAndPreparedAtBeforeAndAnswerDataNot(GameType type, Instant cutoff, String answerData);
+
+    List<GameRound> findByStatusAndPreparedAtBefore(RoundStatus status, Instant cutoff);
 }
