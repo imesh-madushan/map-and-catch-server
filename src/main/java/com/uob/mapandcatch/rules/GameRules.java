@@ -9,6 +9,8 @@ import java.time.Duration;
 import java.time.Instant;
 
 public final class GameRules {
+    public static final Duration PREPARED_WINDOW = Duration.ofMinutes(5);
+
     private GameRules() {}
 
     public static int points(Level settings, GameRound round, Instant answeredAt) {

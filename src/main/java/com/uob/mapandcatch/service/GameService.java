@@ -54,9 +54,45 @@ public class GameService {
             return state(attempt);
         }
 
+        Optional<GameRound> prepared = preparedRound(attempt);
+        if (prepared.isPresent() && !isStale(prepared.get())) {
+            return state(attempt);
+        }
+
+        prepared.ifPresent(this::release);
+
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS
                 && attempt.getBonusStatus() != BonusStatus.PENDING) {
             createWorld(attempt);
+        }
+
+        return state(attempt);
+    }
+
+    @Transactional
+    public ApiDtos.GameState ready(long playerId, long roundId) {
+        GameRound round = ownedRound(playerId, roundId);
+        PlayerLevel attempt = round.getPlayerLevel();
+
+        if (round.getStatus() == RoundStatus.ACTIVE) {
+            return state(attempt);
+        }
+
+        if (round.getStatus() != RoundStatus.PREPARED) {
+            throw conflict("Round is no longer available");
+        }
+
+        if (isStale(round)) {
+            release(round);
+            return state(attempt);
+        }
+
+        boolean bonus = round.getGameType() == GameType.FISH_BONUS;
+        int seconds = bonus ? levels.bonusSettings().getSecondsPerRound() : attempt.getLevel().getSecondsPerRound();
+        round.start(Instant.now(), seconds);
+
+        if (bonus) {
+            attempt.setBonusStatus(BonusStatus.ACTIVE);
         }
 
         return state(attempt);
@@ -119,8 +155,14 @@ public class GameService {
             throw conflict("Bonus is not available");
         }
 
+        Optional<GameRound> prepared = preparedRound(attempt);
+        if (prepared.isPresent() && !isStale(prepared.get())) {
+            return state(attempt);
+        }
+
+        prepared.ifPresent(this::release);
+
         FishApiClient.FishQuestion question = fish.fetch();
-        Instant now = Instant.now();
         GameRound gameRound = new GameRound(
                 attempt,
                 nextRoundNo(attempt),
@@ -130,11 +172,9 @@ public class GameService {
                 question.imageUrl(),
                 "{}",
                 json.writeValueAsString(Map.of("fish", question.fish(), "chest", question.chest())),
-                now);
+                Instant.now());
 
-        gameRound.start(now, levels.bonusSettings().getSecondsPerRound());
         rounds.save(gameRound);
-        attempt.setBonusStatus(BonusStatus.ACTIVE);
         return state(attempt);
     }
 
@@ -146,6 +186,7 @@ public class GameService {
             throw conflict("No pending bonus");
         }
 
+        preparedRound(attempt).ifPresent(this::release);
         attempt.setBonusStatus(BonusStatus.DONE);
         return state(attempt);
     }
@@ -209,6 +250,7 @@ public class GameService {
                 });
 
         activeRound(old).ifPresent(round -> finish(round, RoundStatus.ABANDONED, Instant.now()));
+        preparedRound(old).ifPresent(this::release);
 
         if (old.getStatus() != AttemptStatus.RESET) {
             old.setStatus(AttemptStatus.RESET);
@@ -255,16 +297,24 @@ public class GameService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Level attempt missing"));
     }
 
-    private GameRound ownedActiveRound(long playerId, long roundId, GameType type) {
+    private GameRound ownedRound(long playerId, long roundId) {
         lockedPlayer(playerId);
         GameRound round = rounds.findById(roundId)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        if (!round.getPlayerLevel().getPlayer().getId().equals(playerId) ||
-                round.getGameType() != type ||
-                round.getStatus() != RoundStatus.ACTIVE ||
-                round.getPlayerLevel().getStatus() != AttemptStatus.IN_PROGRESS) {
-                    throw conflict("Round is no longer active");
+        if (!round.getPlayerLevel().getPlayer().getId().equals(playerId)
+                || round.getPlayerLevel().getStatus() != AttemptStatus.IN_PROGRESS) {
+            throw conflict("Round is no longer active");
+        }
+
+        return round;
+    }
+
+    private GameRound ownedActiveRound(long playerId, long roundId, GameType type) {
+        GameRound round = ownedRound(playerId, roundId);
+
+        if (round.getGameType() != type || round.getStatus() != RoundStatus.ACTIVE) {
+            throw conflict("Round is no longer active");
         }
 
         return round;
@@ -272,6 +322,19 @@ public class GameService {
 
     private Optional<GameRound> activeRound(PlayerLevel attempt) {
         return rounds.findFirstByPlayerLevel_IdAndStatus(attempt.getId(), RoundStatus.ACTIVE);
+    }
+
+    private Optional<GameRound> preparedRound(PlayerLevel attempt) {
+        return rounds.findFirstByPlayerLevel_IdAndStatus(attempt.getId(), RoundStatus.PREPARED);
+    }
+
+    private boolean isStale(GameRound round) {
+        return round.getPreparedAt().plus(GameRules.PREPARED_WINDOW).isBefore(Instant.now());
+    }
+
+    private void release(GameRound round) {
+        round.setStatus(RoundStatus.ABANDONED);
+        round.setFinishedAt(Instant.now());
     }
 
     private int nextRoundNo(PlayerLevel attempt) {
@@ -295,7 +358,6 @@ public class GameService {
     private void createWorld(PlayerLevel attempt) {
         int roundNo = nextRoundNo(attempt);
         PreparedQuestion question = world.prepare(attempt.getLevelNo(), roundNo);
-        Instant now = Instant.now();
 
         GameRound gameRound = new GameRound(
                 attempt,
@@ -306,9 +368,8 @@ public class GameService {
                 question.imageUrl(),
                 json.writeValueAsString(question.options()),
                 question.answerJson(),
-                now);
+                Instant.now());
 
-        gameRound.start(now, attempt.getLevel().getSecondsPerRound());
         rounds.save(gameRound);
     }
 
@@ -333,7 +394,10 @@ public class GameService {
     }
 
     private ApiDtos.GameState state(PlayerLevel attempt) {
-        ApiDtos.Question question = activeRound(attempt).map(this::question).orElse(null);
+        ApiDtos.Question question = activeRound(attempt)
+                .or(() -> preparedRound(attempt))
+                .map(this::question)
+                .orElse(null);
         return new ApiDtos.GameState(
                 attempt.getId(),
                 attempt.getLevelNo(),
@@ -351,10 +415,25 @@ public class GameService {
     }
 
     private ApiDtos.Question question(GameRound round) {
+        if (round.getStatus() == RoundStatus.PREPARED) {
+            // Only the image is sent before Ready, so the player cannot read the question early.
+            return new ApiDtos.Question(
+                    round.getId(),
+                    round.getGameType(),
+                    round.getQuestionType(),
+                    round.getStatus(),
+                    null,
+                    round.getImageUrl(),
+                    List.of(),
+                    null,
+                    null);
+        }
+
         return new ApiDtos.Question(
                 round.getId(),
                 round.getGameType(),
                 round.getQuestionType(),
+                round.getStatus(),
                 round.getPrompt(),
                 round.getImageUrl(),
                 round.getGameType() == GameType.WORLD ? options(round) : List.of(),

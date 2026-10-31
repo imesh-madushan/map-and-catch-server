@@ -35,6 +35,7 @@ public final class ApiDtos {
             long id,
             GameType gameType,
             QuestionType questionType,
+            RoundStatus status,
             String prompt,
             String imageUrl,
             List<String> options,

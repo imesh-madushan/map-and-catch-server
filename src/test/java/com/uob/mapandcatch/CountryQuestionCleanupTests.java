@@ -62,6 +62,7 @@ class CountryQuestionCleanupTests {
     void oldOpenRoundIsTimedOutAndPurgedOnlyOnce() {
         Player player = players.save(new Player("old", "Old", "not-used-here"));
         ApiDtos.GameState first = game.start(player.getId(), 1);
+        game.ready(player.getId(), first.question().id());
         GameRound round = rounds.findById(first.question().id()).orElseThrow();
         Instant shown = Instant.now().minus(Duration.ofDays(3));
         round.setShownAt(shown);
@@ -89,7 +90,7 @@ class CountryQuestionCleanupTests {
         cleanup.purgeExpiredCountryContent();
 
         GameRound round = rounds.findById(first.question().id()).orElseThrow();
-        assertEquals(RoundStatus.ACTIVE, round.getStatus());
+        assertEquals(RoundStatus.PREPARED, round.getStatus());
         assertEquals(5, round.getPlayerLevel().getHeartsRemaining());
     }
 }

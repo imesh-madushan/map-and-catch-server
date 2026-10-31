@@ -22,6 +22,11 @@ public class GameController {
         return game.answerWorld(currentPlayer.id(), input);
     }
 
+    @PostMapping("/rounds/{roundId}/ready")
+    public ApiDtos.GameState ready(@PathVariable long roundId) {
+        return game.ready(currentPlayer.id(), roundId);
+    }
+
     @PostMapping("/bonus/{levelNo}/play")
     public ApiDtos.GameState playBonus(@PathVariable int levelNo) {
         return game.playBonus(currentPlayer.id(), levelNo);

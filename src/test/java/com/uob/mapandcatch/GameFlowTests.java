@@ -85,6 +85,7 @@ class GameFlowTests {
         Player player = players.save(new Player("tester", "Tester", "not-used-here"));
         ApiDtos.GameState state = game.start(player.getId(), 1);
         assertNotNull(state.question());
+        state = game.ready(player.getId(), state.question().id());
         String correct = answer(state.question().id());
         String wrong =
                 state.question().options().stream()
@@ -99,11 +100,14 @@ class GameFlowTests {
         game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(state.question().id(), correct));
 
         state = game.start(player.getId(), 1);
+        state = game.ready(player.getId(), state.question().id());
         game.answerWorld(
                 player.getId(),
                 new ApiDtos.WorldAnswer(state.question().id(), answer(state.question().id())));
         state = game.playBonus(player.getId(), 1);
         assertEquals(4, state.heartsRemaining());
+        state = game.ready(player.getId(), state.question().id());
+        assertEquals("ACTIVE", state.bonusStatus().name());
         state = game.leaveBonus(player.getId(), 1);
         assertEquals(2, state.heartsRemaining());
         assertEquals("DONE", state.bonusStatus().name());
@@ -142,6 +146,7 @@ class GameFlowTests {
     void expiredWorldRoundCostsOneHeartOnlyOnce() {
         Player player = players.save(new Player("timer", "Timer", "not-used-here"));
         ApiDtos.GameState first = game.start(player.getId(), 1);
+        game.ready(player.getId(), first.question().id());
         GameRound round = rounds.findById(first.question().id()).orElseThrow();
         round.setDeadlineAt(Instant.now().minusSeconds(1));
         rounds.saveAndFlush(round);
