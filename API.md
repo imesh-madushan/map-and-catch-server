@@ -34,6 +34,8 @@ The browser displays `deadlineAt` but the server decides whether an answer was t
 
 The browser origins allowed to call the API are set with `mapandcatch.cors.allowed-origins` (a comma separated list, default `http://localhost:5173,http://127.0.0.1:5173`). For hosting, set `MAPANDCATCH_CORS_ALLOWED_ORIGINS` to your frontend address.
 
+The server listens on the port set by `APP_PORT` in `.env` (default 8080). Clients use `http://localhost:<APP_PORT>`.
+
 Requests are rate limited. Login and register allow 10 requests per minute per client address, and everything under `/game` and `/levels` allows 120 per minute per player (`mapandcatch.rate-limit.*` in `application.properties`; set `mapandcatch.rate-limit.enabled=false` to turn it off). Over the limit the server answers 429 with code `RATE_LIMITED` and a `Retry-After` header in seconds. Counts are kept in memory and reset when the server restarts; the client address is the direct connection address, so behind a reverse proxy the proxy address is used until forwarded headers are configured.
 
 Usernames are case-insensitive: `Imesh` and `imesh` are the same account, and the spelling typed at registration is kept. Passwords may be 8 to 72 characters (and at most 72 bytes). Changing the password makes every older token, including the one used for the change, return 401, so the client logs in again with the new password.
