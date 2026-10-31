@@ -34,7 +34,7 @@ The browser displays `deadlineAt` but the server decides whether an answer was t
 
 The browser origins allowed to call the API are set with `mapandcatch.cors.allowed-origins` (a comma separated list, default the Vite dev addresses on ports 5173 and 5174, for `localhost` and `127.0.0.1`). For hosting, set `MAPANDCATCH_CORS_ALLOWED_ORIGINS` to your frontend address.
 
-The server listens on the port set by `APP_PORT` in `.env` (default 8080). Clients use `http://localhost:<APP_PORT>`.
+The server listens on the port set by `PORT` in `.env` (default 8080). Clients use `http://localhost:<PORT>`.
 
 Requests are rate limited. Login and register allow 10 requests per minute per client address, and everything under `/game` and `/levels` allows 120 per minute per player (`mapandcatch.rate-limit.*` in `application.properties`; set `mapandcatch.rate-limit.enabled=false` to turn it off). Over the limit the server answers 429 with code `RATE_LIMITED` and a `Retry-After` header in seconds. Counts are kept in memory and reset when the server restarts; the client address is the direct connection address, so behind a reverse proxy the proxy address is used until forwarded headers are configured.
 
@@ -42,7 +42,7 @@ Usernames are case-insensitive: `Imesh` and `imesh` are the same account, and th
 
 The leaderboard orders players by more points, then less total playing time, then fewer mistakes. Players equal on all three share the same `rank` (1, 1, 3) and are listed alphabetically. RESET and practice attempts are never counted.
 
-The server runs in one of two modes, set with `ENVIRONMENT` in `.env` (default `production`). In `production` it uses the real country API and the database `map_and_catch`. In `local` it uses 20 built-in countries with placeholder flag images (no country API key needed) and its own database, `map_and_catch_local`, which is created on first start, so real players and real progress are never touched. The Fish bonus calls the real Fish API in both modes. Attempts started in local mode are marked `practice: true` in the game state and are left out of every leaderboard. Both modes use the same port (`APP_PORT`). The mode is logged when the server starts.
+The server runs in one of two modes, set with `ENVIRONMENT` in `.env` (default `production`). In `production` it uses the real country API and the database `map_and_catch`. In `local` it uses 20 built-in countries with placeholder flag images (no country API key needed) and its own database, `map_and_catch_local`, which is created on first start, so real players and real progress are never touched. The Fish bonus calls the real Fish API in both modes. Attempts started in local mode are marked `practice: true` in the game state and are left out of every leaderboard. Both modes use the same port (`PORT`). The mode is logged when the server starts.
 
 Local data stays between restarts. To empty it, start once with `LOCAL_RESET=true`: the local database is dropped and created again empty. `LOCAL_RESET` is ignored in production and only ever touches a database whose name ends in `_local`. Remove it before the next start.
 
