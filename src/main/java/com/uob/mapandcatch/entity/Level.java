@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 
 import org.hibernate.annotations.Immutable;
 
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
@@ -53,4 +54,10 @@ public class Level {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    public int pointsFor(Instant shownAt, Instant answeredAt) {
+        double used = Duration.between(shownAt, answeredAt).toMillis() / 1000.0;
+        double remaining = Math.max(0, 1 - used / secondsPerRound);
+        return (int) Math.round(basePoints + timeBonusPoints * remaining);
+    }
 }

@@ -5,7 +5,6 @@ import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.*;
 import com.uob.mapandcatch.enums.*;
 import com.uob.mapandcatch.repository.*;
-import com.uob.mapandcatch.rules.GameRules;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,7 +16,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +25,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class GameService {
     private static final List<AttemptStatus> LIVE = List.of(AttemptStatus.IN_PROGRESS, AttemptStatus.COMPLETED);
-    private static final int WORLD_HEARTS_LOST = 1;
-    private static final int BONUS_HEARTS_LOST = 2;
 
     private final PlayerRepository players;
     private final PlayerLevelRepository attempts;
@@ -69,8 +65,8 @@ public class GameService {
             throw conflict("Round is no longer available");
         }
 
-        if (isStale(round)) {
-            release(round);
+        if (round.isStale()) {
+            round.release();
             return state(attempt);
         }
 
@@ -79,7 +75,7 @@ public class GameService {
         round.start(Instant.now(), seconds);
 
         if (bonus) {
-            attempt.setBonusStatus(BonusStatus.ACTIVE);
+            attempt.startBonus();
         }
 
         return state(attempt);
@@ -98,11 +94,11 @@ public class GameService {
         PlayerLevel attempt = round.getPlayerLevel();
         Instant now = Instant.now();
 
-        if (!now.isBefore(round.getDeadlineAt())) {
-            finish(round, RoundStatus.TIMED_OUT, round.getDeadlineAt());
-            GameRules.loseHearts(attempt, WORLD_HEARTS_LOST, now);
-            guesses.save(new RoundGuess(round, input.choice(), false, WORLD_HEARTS_LOST, 0, now, input.requestId()));
-            return new ApiDtos.AnswerResult(false, WORLD_HEARTS_LOST, 0, state(attempt));
+        if (round.hasExpired(now)) {
+            round.finish(RoundStatus.TIMED_OUT, round.getDeadlineAt());
+            attempt.loseHearts(PlayerLevel.WORLD_HEARTS_LOST, now);
+            guesses.save(new RoundGuess(round, input.choice(), false, PlayerLevel.WORLD_HEARTS_LOST, 0, now, input.requestId()));
+            return new ApiDtos.AnswerResult(false, PlayerLevel.WORLD_HEARTS_LOST, 0, state(attempt));
         }
 
         if (!options(round).contains(input.choice())) {
@@ -114,26 +110,16 @@ public class GameService {
         int gained = 0;
 
         if (correct) {
-            gained = GameRules.points(attempt.getLevel(), round, now);
-            attempt.setPoints(attempt.getPoints() + gained);
-            attempt.setCorrectCount(attempt.getCorrectCount() + 1);
-            finish(round, RoundStatus.COMPLETED, now);
-
-            if (attempt.getCorrectCount() >= attempt.getLevel().getRequiredCorrect()) {
-                attempt.setStatus(AttemptStatus.COMPLETED);
-                attempt.setCompletedAt(now);
-            }
-            else if (attempt.getBonusStatus() == BonusStatus.NONE && attempt.getCorrectCount() >= attempt.getLevel().getBonusAfterCorrect()) {
-                attempt.setBonusStatus(attempt.getHeartsRemaining() >= BONUS_HEARTS_LOST ?
-                        BonusStatus.PENDING : BonusStatus.DONE);
-            }
+            gained = attempt.getLevel().pointsFor(round.getShownAt(), now);
+            round.finish(RoundStatus.COMPLETED, now);
+            attempt.recordCorrectAnswer(gained, now);
         }
         else {
-            lost = WORLD_HEARTS_LOST;
-            GameRules.loseHearts(attempt, lost, now);
+            lost = PlayerLevel.WORLD_HEARTS_LOST;
+            attempt.loseHearts(lost, now);
 
             if (attempt.getStatus() == AttemptStatus.RESET) {
-                finish(round, RoundStatus.ABANDONED, now);
+                round.finish(RoundStatus.ABANDONED, now);
             }
         }
 
@@ -162,8 +148,8 @@ public class GameService {
             throw conflict("No pending bonus");
         }
 
-        preparedRound(attempt).ifPresent(this::release);
-        attempt.setBonusStatus(BonusStatus.DONE);
+        preparedRound(attempt).ifPresent(GameRound::release);
+        attempt.finishBonus();
         return state(attempt);
     }
 
@@ -180,23 +166,20 @@ public class GameService {
         PlayerLevel attempt = round.getPlayerLevel();
         Instant now = Instant.now();
 
-        boolean inTime = now.isBefore(round.getDeadlineAt());
+        boolean inTime = !round.hasExpired(now);
         boolean correct = inTime && input.fish().toString().equals(answer(round, "fish"))
                 && input.chest().toString().equals(answer(round, "chest"));
-        int lost = correct ? 0 : BONUS_HEARTS_LOST;
-        int gained = correct ? GameRules.points(levels.bonusSettings(), round, now) : 0;
+        int lost = correct ? 0 : PlayerLevel.BONUS_HEARTS_LOST;
+        int gained = correct ? levels.bonusSettings().pointsFor(round.getShownAt(), now) : 0;
 
-        finish(round,
-                inTime ? RoundStatus.COMPLETED : RoundStatus.TIMED_OUT,
-                inTime ? now : round.getDeadlineAt());
-
-        attempt.setBonusStatus(BonusStatus.DONE);
+        round.finish(inTime ? RoundStatus.COMPLETED : RoundStatus.TIMED_OUT, inTime ? now : round.getDeadlineAt());
+        attempt.finishBonus();
 
         if (correct) {
-            attempt.setBonusPoints(attempt.getBonusPoints() + gained);
+            attempt.addBonusPoints(gained);
         }
         else {
-            GameRules.loseHearts(attempt, lost, now);
+            attempt.loseHearts(lost, now);
         }
 
         RoundGuess roundGuess = new RoundGuess(round, input.fish() + "," + input.chest(), correct, lost, gained, now, input.requestId());
@@ -211,9 +194,9 @@ public class GameService {
                         .filter(open -> open.getGameType() == GameType.FISH_BONUS)
                         .orElseThrow(() -> conflict("No active bonus"));
         Instant now = Instant.now();
-        finish(round, RoundStatus.ABANDONED, now);
-        attempt.setBonusStatus(BonusStatus.DONE);
-        GameRules.loseHearts(attempt, BONUS_HEARTS_LOST, now);
+        round.finish(RoundStatus.ABANDONED, now);
+        attempt.finishBonus();
+        attempt.loseHearts(PlayerLevel.BONUS_HEARTS_LOST, now);
         return state(attempt);
     }
 
@@ -232,12 +215,11 @@ public class GameService {
                             throw conflict("Another level is in progress");
                 });
 
-        activeRound(old).ifPresent(round -> finish(round, RoundStatus.ABANDONED, Instant.now()));
-        preparedRound(old).ifPresent(this::release);
+        activeRound(old).ifPresent(round -> round.finish(RoundStatus.ABANDONED, Instant.now()));
+        preparedRound(old).ifPresent(GameRound::release);
 
         if (old.getStatus() != AttemptStatus.RESET) {
-            old.setStatus(AttemptStatus.RESET);
-            old.setResetAt(Instant.now());
+            old.reset(Instant.now());
             attempts.saveAndFlush(old);
         }
 
@@ -274,9 +256,7 @@ public class GameService {
     }
 
     private PlayerLevel newAttempt(Player player, int levelNo) {
-        PlayerLevel attempt = new PlayerLevel(player, levels.settings(levelNo), levelNo);
-        attempt.setPractice(world.isPractice());
-        return attempts.save(attempt);
+        return attempts.save(new PlayerLevel(player, levels.settings(levelNo), levelNo, world.isPractice()));
     }
 
     private PlayerLevel findResettable(long playerId, int levelNo) {
@@ -319,15 +299,6 @@ public class GameService {
         return rounds.findFirstByPlayerLevel_IdAndStatus(attempt.getId(), RoundStatus.PREPARED);
     }
 
-    private boolean isStale(GameRound round) {
-        return round.getPreparedAt().plus(GameRules.PREPARED_WINDOW).isBefore(Instant.now());
-    }
-
-    private void release(GameRound round) {
-        round.setStatus(RoundStatus.ABANDONED);
-        round.setFinishedAt(Instant.now());
-    }
-
     private int nextRoundNo(PlayerLevel attempt) {
         return (int) rounds.countByPlayerLevel_Id(attempt.getId()) + 1;
     }
@@ -336,13 +307,13 @@ public class GameService {
         Instant now = Instant.now();
 
         if (round.getGameType() == GameType.FISH_BONUS) {
-            finish(round, RoundStatus.ABANDONED, now);
-            attempt.setBonusStatus(BonusStatus.DONE);
-            GameRules.loseHearts(attempt, BONUS_HEARTS_LOST, now);
+            round.finish(RoundStatus.ABANDONED, now);
+            attempt.finishBonus();
+            attempt.loseHearts(PlayerLevel.BONUS_HEARTS_LOST, now);
         }
-        else if (!now.isBefore(round.getDeadlineAt())) {
-            finish(round, RoundStatus.TIMED_OUT, round.getDeadlineAt());
-            GameRules.loseHearts(attempt, WORLD_HEARTS_LOST, now);
+        else if (round.hasExpired(now)) {
+            round.finish(RoundStatus.TIMED_OUT, round.getDeadlineAt());
+            attempt.loseHearts(PlayerLevel.WORLD_HEARTS_LOST, now);
         }
     }
 
@@ -362,11 +333,11 @@ public class GameService {
         }
 
         Optional<GameRound> prepared = preparedRound(attempt);
-        if (prepared.isPresent() && !isStale(prepared.get())) {
+        if (prepared.isPresent() && !prepared.get().isStale()) {
             return new Plan(state(attempt), 0);
         }
 
-        prepared.ifPresent(this::release);
+        prepared.ifPresent(GameRound::release);
 
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS
                 && attempt.getBonusStatus() != BonusStatus.PENDING) {
@@ -408,16 +379,16 @@ public class GameService {
     private Plan planBonus(long playerId, int levelNo) {
         PlayerLevel attempt = activeAttempt(playerId, levelNo);
 
-        if (attempt.getBonusStatus() != BonusStatus.PENDING || attempt.getHeartsRemaining() < BONUS_HEARTS_LOST) {
+        if (attempt.getBonusStatus() != BonusStatus.PENDING || attempt.getHeartsRemaining() < PlayerLevel.BONUS_HEARTS_LOST) {
             throw conflict("Bonus is not available");
         }
 
         Optional<GameRound> prepared = preparedRound(attempt);
-        if (prepared.isPresent() && !isStale(prepared.get())) {
+        if (prepared.isPresent() && !prepared.get().isStale()) {
             return new Plan(state(attempt), 0);
         }
 
-        prepared.ifPresent(this::release);
+        prepared.ifPresent(GameRound::release);
         return new Plan(null, 0);
     }
 
@@ -426,7 +397,7 @@ public class GameService {
 
         // Something may have changed while the image was loading, so check again.
         if (attempt.getBonusStatus() != BonusStatus.PENDING
-                || attempt.getHeartsRemaining() < BONUS_HEARTS_LOST
+                || attempt.getHeartsRemaining() < PlayerLevel.BONUS_HEARTS_LOST
                 || preparedRound(attempt).isPresent()) {
             return state(attempt);
         }
@@ -444,18 +415,6 @@ public class GameService {
 
         rounds.save(gameRound);
         return state(attempt);
-    }
-
-    private void finish(GameRound round, RoundStatus status, Instant when) {
-        if (round.getStatus() != RoundStatus.ACTIVE) {
-            return;
-        }
-
-        round.setStatus(status);
-        round.setFinishedAt(when);
-        long elapsed = Math.max(0, Duration.between(round.getShownAt(), when).toSeconds());
-        PlayerLevel attempt = round.getPlayerLevel();
-        attempt.setTotalTimeSec(attempt.getTotalTimeSec() + (int) Math.min(elapsed, Integer.MAX_VALUE - attempt.getTotalTimeSec()));
     }
 
     private String answer(GameRound round, String key) {

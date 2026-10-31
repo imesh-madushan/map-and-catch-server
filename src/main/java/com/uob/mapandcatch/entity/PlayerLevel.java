@@ -20,16 +20,16 @@ import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "player_level")
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PlayerLevel {
+    public static final int WORLD_HEARTS_LOST = 1;
+    public static final int BONUS_HEARTS_LOST = 2;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -88,16 +88,65 @@ public class PlayerLevel {
     @Column(name = "version", nullable = false)
     private long version;
 
-    public PlayerLevel(Player player, Level level, int levelNo) {
+    public PlayerLevel(Player player, Level level, int levelNo, boolean practice) {
         if (level.getType() == LevelType.BONUS) {
             throw new IllegalArgumentException("A bonus settings row cannot start a level");
         }
+
         this.player = player;
         this.level = level;
         this.levelNo = levelNo;
+        this.practice = practice;
         this.status = AttemptStatus.IN_PROGRESS;
         this.heartsRemaining = level.getStartingHearts();
         this.bonusStatus = BonusStatus.NONE;
         this.startedAt = Instant.now();
+    }
+
+    public void loseHearts(int hearts, Instant at) {
+        if (hearts < 1) {
+            throw new IllegalArgumentException("Heart loss must be positive");
+        }
+
+        mistakes++;
+        heartsRemaining = Math.max(0, heartsRemaining - hearts);
+
+        if (heartsRemaining == 0) {
+            reset(at);
+        }
+    }
+
+    public void recordCorrectAnswer(int gained, Instant now) {
+        points += gained;
+        correctCount++;
+
+        if (correctCount >= level.getRequiredCorrect()) {
+            status = AttemptStatus.COMPLETED;
+            completedAt = now;
+        }
+        else if (bonusStatus == BonusStatus.NONE && correctCount >= level.getBonusAfterCorrect()) {
+            bonusStatus = heartsRemaining >= BONUS_HEARTS_LOST ? BonusStatus.PENDING : BonusStatus.DONE;
+        }
+    }
+
+    public void addBonusPoints(int gained) {
+        bonusPoints += gained;
+    }
+
+    public void startBonus() {
+        bonusStatus = BonusStatus.ACTIVE;
+    }
+
+    public void finishBonus() {
+        bonusStatus = BonusStatus.DONE;
+    }
+
+    public void reset(Instant at) {
+        status = AttemptStatus.RESET;
+        resetAt = at;
+    }
+
+    public void addPlayTime(long seconds) {
+        totalTimeSec += (int) Math.min(seconds, Integer.MAX_VALUE - totalTimeSec);
     }
 }

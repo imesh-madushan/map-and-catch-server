@@ -11,14 +11,17 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
 @Table(name = "game_round")
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GameRound {
+    public static final Duration PREPARED_WINDOW = Duration.ofMinutes(5);
+    public static final String PURGED_ANSWER = "{}";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -54,12 +57,15 @@ public class GameRound {
     @Column(name = "answer_data", nullable = false, columnDefinition = "text")
     private String answerData;
 
+    @Setter
     @Column(name = "prepared_at", nullable = false)
     private Instant preparedAt;
 
+    @Setter
     @Column(name = "shown_at")
     private Instant shownAt;
 
+    @Setter
     @Column(name = "deadline_at")
     private Instant deadlineAt;
 
@@ -96,5 +102,35 @@ public class GameRound {
         this.status = RoundStatus.ACTIVE;
         this.shownAt = now;
         this.deadlineAt = now.plusSeconds(seconds);
+    }
+
+    public boolean hasExpired(Instant now) {
+        return !now.isBefore(deadlineAt);
+    }
+
+    public boolean isStale() {
+        return preparedAt.plus(PREPARED_WINDOW).isBefore(Instant.now());
+    }
+
+    public void finish(RoundStatus newStatus, Instant when) {
+        if (status != RoundStatus.ACTIVE) {
+            return;
+        }
+
+        status = newStatus;
+        finishedAt = when;
+        playerLevel.addPlayTime(Math.max(0, Duration.between(shownAt, when).toSeconds()));
+    }
+
+    public void release() {
+        status = RoundStatus.ABANDONED;
+        finishedAt = Instant.now();
+    }
+
+    public void purge() {
+        prompt = "Expired country question";
+        imageUrl = null;
+        questionData = "[]";
+        answerData = PURGED_ANSWER;
     }
 }

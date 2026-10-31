@@ -8,7 +8,6 @@ import com.uob.mapandcatch.enums.RoundStatus;
 import com.uob.mapandcatch.repository.GameRoundRepository;
 import com.uob.mapandcatch.repository.PlayerRepository;
 import com.uob.mapandcatch.repository.RoundGuessRepository;
-import com.uob.mapandcatch.rules.GameRules;
 
 import jakarta.persistence.EntityManager;
 
@@ -24,8 +23,6 @@ import java.time.Instant;
 @Service
 @RequiredArgsConstructor
 public class CountryQuestionCleanup {
-    private static final String PURGED = "{}";
-
     private final GameRoundRepository rounds;
     private final RoundGuessRepository guesses;
     private final PlayerRepository players;
@@ -34,7 +31,7 @@ public class CountryQuestionCleanup {
     @Transactional
     @Scheduled(fixedDelay = 60000)
     public void releaseStalePreparedRounds() {
-        Instant cutoff = Instant.now().minus(GameRules.PREPARED_WINDOW);
+        Instant cutoff = Instant.now().minus(GameRound.PREPARED_WINDOW);
 
         for (GameRound round : rounds.findByStatusAndPreparedAtBefore(RoundStatus.PREPARED, cutoff)) {
             players.findWithLockById(round.getPlayerLevel().getPlayer().getId()).orElseThrow();
@@ -42,8 +39,7 @@ public class CountryQuestionCleanup {
 
             // The player may have pressed Ready while we waited for the lock.
             if (round.getStatus() == RoundStatus.PREPARED) {
-                round.setStatus(RoundStatus.ABANDONED);
-                round.setFinishedAt(Instant.now());
+                round.release();
             }
         }
     }
@@ -55,28 +51,21 @@ public class CountryQuestionCleanup {
         Instant cutoff = Instant.now().minus(Duration.ofDays(2)).plus(Duration.ofMinutes(2));
 
         // Rounds that were already purged are left out by the query, so this stays small.
-        for (GameRound round : rounds.findByGameTypeAndPreparedAtBeforeAndAnswerDataNot(GameType.WORLD, cutoff, PURGED)) {
+        for (GameRound round : rounds.findByGameTypeAndPreparedAtBeforeAndAnswerDataNot(GameType.WORLD, cutoff, GameRound.PURGED_ANSWER)) {
             players.findWithLockById(round.getPlayerLevel().getPlayer().getId()).orElseThrow();
             entityManager.refresh(round);
 
             // Another request may have purged it while we waited for the player lock.
-            if (round.getAnswerData().equals(PURGED)) {
+            if (round.getAnswerData().equals(GameRound.PURGED_ANSWER)) {
                 continue;
             }
 
             if (round.getStatus() == RoundStatus.ACTIVE) {
-                PlayerLevel attempt = round.getPlayerLevel();
-                round.setStatus(RoundStatus.TIMED_OUT);
-                round.setFinishedAt(round.getDeadlineAt());
-                attempt.setTotalTimeSec(attempt.getTotalTimeSec()
-                        + (int) Duration.between(round.getShownAt(), round.getDeadlineAt()).toSeconds());
-                GameRules.loseHearts(attempt, 1, Instant.now());
+                round.finish(RoundStatus.TIMED_OUT, round.getDeadlineAt());
+                round.getPlayerLevel().loseHearts(PlayerLevel.WORLD_HEARTS_LOST, Instant.now());
             }
 
-            round.setPrompt("Expired country question");
-            round.setImageUrl(null);
-            round.setQuestionData("[]");
-            round.setAnswerData(PURGED);
+            round.purge();
 
             for (RoundGuess guess : guesses.findByRound_Id(round.getId())) {
                 guess.setSubmittedAnswer("[expired]");
