@@ -1,6 +1,7 @@
 package com.uob.mapandcatch.repository;
 
 import com.uob.mapandcatch.entity.GameRound;
+import com.uob.mapandcatch.enums.GameType;
 import com.uob.mapandcatch.enums.RoundStatus;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +16,5 @@ public interface GameRoundRepository extends JpaRepository<GameRound, Long> {
 
     long countByPlayerLevel_Id(Long attemptId);
 
-    List<GameRound> findByGameTypeAndShownAtBefore(
-            com.uob.mapandcatch.enums.GameType type, Instant cutoff);
+    List<GameRound> findByGameTypeAndShownAtBeforeAndAnswerDataNot(GameType type, Instant cutoff, String answerData);
 }
