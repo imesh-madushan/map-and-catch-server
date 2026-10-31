@@ -72,6 +72,9 @@ public class PlayerLevel {
     @Column(name = "bonus_status", nullable = false, length = 10)
     private BonusStatus bonusStatus;
 
+    @Column(name = "practice", nullable = false)
+    private boolean practice;
+
     @Column(name = "started_at", nullable = false, updatable = false)
     private Instant startedAt;
 

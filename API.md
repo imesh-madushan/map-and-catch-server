@@ -29,6 +29,8 @@ A new question is first returned as `PREPARED`: only `imageUrl` is sent, `prompt
 
 The browser displays `deadlineAt` but the server decides whether an answer was timely. A correct World answer closes the round. A wrong answer costs one heart and keeps the same round open. Call `/levels/{number}/start` after a closed round to receive the next question. A pending Fish offer has no question until the player chooses. A Fish bonus left after Ready, including by browser close, is settled as a two-heart loss when the player next resumes; leaving before Ready costs nothing.
 
+Practice mode is for API testing only. Set `COUNTRIES_MODE=practice` in `.env` to use 20 built-in countries with placeholder flag images instead of the country API. Attempts started in practice mode are marked `practice: true` in the game state and are left out of every leaderboard. Practice progress is saved in the same database, so use a separate database for testing.
+
 Only public choices and image URLs appear in API responses. Correct answers stay in `game_round.answer_data`. Country question data is cleared before the provider's three-day retention limit. The backend requires the country API key for World questions; an upstream failure creates no timed round and removes no hearts.
 
 ## Running

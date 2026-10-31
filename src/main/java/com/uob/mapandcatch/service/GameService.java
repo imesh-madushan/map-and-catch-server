@@ -258,7 +258,7 @@ public class GameService {
             attempts.saveAndFlush(old);
         }
 
-        return state(attempts.save(new PlayerLevel(player, levels.settings(levelNo), levelNo)));
+        return state(newAttempt(player, levelNo));
     }
 
     private static ResponseStatusException conflict(String message) {
@@ -287,8 +287,13 @@ public class GameService {
                             throw conflict("Another level is in progress");
                 });
 
-        PlayerLevel playerLevel = new PlayerLevel(player, levels.settings(levelNo), levelNo);
-        return attempts.save(playerLevel);
+        return newAttempt(player, levelNo);
+    }
+
+    private PlayerLevel newAttempt(Player player, int levelNo) {
+        PlayerLevel attempt = new PlayerLevel(player, levels.settings(levelNo), levelNo);
+        attempt.setPractice(world.isPractice());
+        return attempts.save(attempt);
     }
 
     private PlayerLevel findResettable(long playerId, int levelNo) {
@@ -411,6 +416,7 @@ public class GameService {
                 attempt.getTotalTimeSec(),
                 attempt.getBonusStatus(),
                 attempt.getCompletedAt(),
+                attempt.isPractice(),
                 question);
     }
 

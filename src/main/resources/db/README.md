@@ -11,6 +11,7 @@ in `flyway_schema_history`.
 | V2 | Insert the six shared level settings rows. |
 | V3 | Move current questions out of `player_level` into `game_round` and add `round_guess`. |
 | V4 | Add `prepared_at` to `game_round` and allow empty `shown_at` and `deadline_at` for prepared questions. |
+| V5 | Add `practice` to `player_level` so practice attempts can be kept off the leaderboard. |
 
 ## Do not run applied migrations manually
 
