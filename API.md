@@ -32,7 +32,7 @@ Every answer needs a `requestId` (any unique text up to 64 characters, for examp
 
 The browser displays `deadlineAt` but the server decides whether an answer was timely. A correct World answer closes the round. A wrong answer costs one heart and keeps the same round open. Call `/levels/{number}/start` after a closed round to receive the next question. A pending Fish offer has no question until the player chooses. A refresh or reopened page never costs hearts: calling `start` returns the same running round with the same `deadlineAt`, and the timer keeps running while the page was away. This is the same for World and Fish rounds. A Fish bonus costs two hearts only when the player presses Leave, answers wrongly, or returns after the deadline (one loss, settled once); leaving before Ready costs nothing.
 
-The browser origins allowed to call the API are set with `mapandcatch.cors.allowed-origins` (a comma separated list, default `http://localhost:5173,http://127.0.0.1:5173`). For hosting, set `MAPANDCATCH_CORS_ALLOWED_ORIGINS` to your frontend address.
+The browser origins allowed to call the API are set with `mapandcatch.cors.allowed-origins` (a comma separated list, default the Vite dev addresses on ports 5173 and 5174, for `localhost` and `127.0.0.1`). For hosting, set `MAPANDCATCH_CORS_ALLOWED_ORIGINS` to your frontend address.
 
 The server listens on the port set by `APP_PORT` in `.env` (default 8080). Clients use `http://localhost:<APP_PORT>`.
 
