@@ -25,6 +25,28 @@ import java.util.List;
 public class CountryApiClient {
     public record Country(String name, String capital, String flagUrl) {}
 
+    private static final List<Country> PRACTICE = List.of(
+            practice("Germany", "Berlin"),
+            practice("France", "Paris"),
+            practice("Japan", "Tokyo"),
+            practice("Canada", "Ottawa"),
+            practice("Italy", "Rome"),
+            practice("Spain", "Madrid"),
+            practice("Brazil", "Brasilia"),
+            practice("Australia", "Canberra"),
+            practice("Egypt", "Cairo"),
+            practice("Kenya", "Nairobi"),
+            practice("Norway", "Oslo"),
+            practice("Sweden", "Stockholm"),
+            practice("Mexico", "Mexico City"),
+            practice("Argentina", "Buenos Aires"),
+            practice("Peru", "Lima"),
+            practice("Thailand", "Bangkok"),
+            practice("Vietnam", "Hanoi"),
+            practice("Poland", "Warsaw"),
+            practice("Greece", "Athens"),
+            practice("Portugal", "Lisbon"));
+
     private static final int PAGE_SIZE = 100;
     private static final int[] OFFSETS = {0, 100, 200};
 
@@ -35,7 +57,15 @@ public class CountryApiClient {
     private List<Country> cache = List.of();
     private Instant cachedAt = Instant.EPOCH;
 
+    public boolean isPractice() {
+        return properties.mode() == CountryApiProperties.Mode.PRACTICE;
+    }
+
     public synchronized List<Country> countries() {
+        if (isPractice()) {
+            return PRACTICE;
+        }
+
         if (!cache.isEmpty() && cachedAt.isAfter(Instant.now().minus(Duration.ofDays(1)))) {
             return cache;
         }
@@ -74,6 +104,10 @@ public class CountryApiClient {
         catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Country questions are temporarily unavailable", e);
         }
+    }
+
+    private static Country practice(String name, String capital) {
+        return new Country(name, capital, "https://placehold.co/600x400/png?text=" + name.replace(' ', '+'));
     }
 
     private JsonNode fetchPage(int offset) throws Exception {
