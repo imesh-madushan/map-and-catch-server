@@ -74,6 +74,10 @@ public class GameService {
         GameRound round = ownedRound(playerId, roundId);
         PlayerLevel attempt = round.getPlayerLevel();
 
+        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) {
+            throw conflict("Round is no longer active");
+        }
+
         if (round.getStatus() == RoundStatus.ACTIVE) {
             return state(attempt);
         }
@@ -100,13 +104,21 @@ public class GameService {
 
     @Transactional
     public ApiDtos.AnswerResult answerWorld(long playerId, ApiDtos.WorldAnswer input) {
-        GameRound round = ownedActiveRound(playerId, input.roundId(), GameType.WORLD);
+        GameRound round = ownedRound(playerId, input.roundId());
+        Optional<ApiDtos.AnswerResult> repeated = repeatedAnswer(round, input.requestId());
+
+        if (repeated.isPresent()) {
+            return repeated.get();
+        }
+
+        requireActive(round, GameType.WORLD);
         PlayerLevel attempt = round.getPlayerLevel();
         Instant now = Instant.now();
 
         if (!now.isBefore(round.getDeadlineAt())) {
             finish(round, RoundStatus.TIMED_OUT, round.getDeadlineAt());
             GameRules.loseHearts(attempt, WORLD_HEARTS_LOST, now);
+            guesses.save(new RoundGuess(round, input.choice(), false, WORLD_HEARTS_LOST, 0, now, input.requestId()));
             return new ApiDtos.AnswerResult(false, WORLD_HEARTS_LOST, 0, state(attempt));
         }
 
@@ -142,7 +154,7 @@ public class GameService {
             }
         }
 
-        RoundGuess roundGuess = new RoundGuess(round, input.choice(), correct, lost, gained, now);
+        RoundGuess roundGuess = new RoundGuess(round, input.choice(), correct, lost, gained, now, input.requestId());
         guesses.save(roundGuess);
         return new ApiDtos.AnswerResult(correct, lost, gained, state(attempt));
     }
@@ -193,7 +205,14 @@ public class GameService {
 
     @Transactional
     public ApiDtos.AnswerResult answerFish(long playerId, ApiDtos.FishAnswer input) {
-        GameRound round = ownedActiveRound(playerId, input.roundId(), GameType.FISH_BONUS);
+        GameRound round = ownedRound(playerId, input.roundId());
+        Optional<ApiDtos.AnswerResult> repeated = repeatedAnswer(round, input.requestId());
+
+        if (repeated.isPresent()) {
+            return repeated.get();
+        }
+
+        requireActive(round, GameType.FISH_BONUS);
         PlayerLevel attempt = round.getPlayerLevel();
         Instant now = Instant.now();
 
@@ -216,7 +235,7 @@ public class GameService {
             GameRules.loseHearts(attempt, lost, now);
         }
 
-        RoundGuess roundGuess = new RoundGuess(round, input.fish() + "," + input.chest(), correct, lost, gained, now);
+        RoundGuess roundGuess = new RoundGuess(round, input.fish() + "," + input.chest(), correct, lost, gained, now, input.requestId());
         guesses.save(roundGuess);
         return new ApiDtos.AnswerResult(correct, lost, gained, state(attempt));
     }
@@ -307,22 +326,25 @@ public class GameService {
         GameRound round = rounds.findById(roundId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        if (!round.getPlayerLevel().getPlayer().getId().equals(playerId)
-                || round.getPlayerLevel().getStatus() != AttemptStatus.IN_PROGRESS) {
+        if (!round.getPlayerLevel().getPlayer().getId().equals(playerId)) {
             throw conflict("Round is no longer active");
         }
 
         return round;
     }
 
-    private GameRound ownedActiveRound(long playerId, long roundId, GameType type) {
-        GameRound round = ownedRound(playerId, roundId);
-
-        if (round.getGameType() != type || round.getStatus() != RoundStatus.ACTIVE) {
+    private void requireActive(GameRound round, GameType type) {
+        if (round.getGameType() != type
+                || round.getStatus() != RoundStatus.ACTIVE
+                || round.getPlayerLevel().getStatus() != AttemptStatus.IN_PROGRESS) {
             throw conflict("Round is no longer active");
         }
+    }
 
-        return round;
+    private Optional<ApiDtos.AnswerResult> repeatedAnswer(GameRound round, String requestId) {
+        return guesses.findByRound_IdAndRequestId(round.getId(), requestId)
+                .map(guess -> new ApiDtos.AnswerResult(
+                        guess.isCorrect(), guess.getHeartsLost(), guess.getPointsEarned(), state(round.getPlayerLevel())));
     }
 
     private Optional<GameRound> activeRound(PlayerLevel attempt) {

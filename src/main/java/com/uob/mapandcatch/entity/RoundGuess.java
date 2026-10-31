@@ -10,7 +10,7 @@ import lombok.Setter;
 import java.time.Instant;
 
 @Entity
-@Table(name = "round_guess")
+@Table(name = "round_guess", uniqueConstraints = @UniqueConstraint(columnNames = {"round_id", "request_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RoundGuess {
@@ -38,18 +38,23 @@ public class RoundGuess {
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt;
 
+    @Column(name = "request_id", length = 64)
+    private String requestId;
+
     public RoundGuess(
             GameRound round,
             String submittedAnswer,
             boolean correct,
             int heartsLost,
             int pointsEarned,
-            Instant submittedAt) {
+            Instant submittedAt,
+            String requestId) {
         this.round = round;
         this.submittedAnswer = submittedAnswer;
         this.correct = correct;
         this.heartsLost = heartsLost;
         this.pointsEarned = pointsEarned;
         this.submittedAt = submittedAt;
+        this.requestId = requestId;
     }
 }

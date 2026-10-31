@@ -94,16 +94,16 @@ class GameFlowTests {
                         .orElseThrow();
         ApiDtos.AnswerResult mistake =
                 game.answerWorld(
-                        player.getId(), new ApiDtos.WorldAnswer(state.question().id(), wrong));
+                        player.getId(), new ApiDtos.WorldAnswer(state.question().id(), wrong, "wrong-1"));
         assertEquals(4, mistake.state().heartsRemaining());
         assertEquals(state.question().id(), mistake.state().question().id());
-        game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(state.question().id(), correct));
+        game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(state.question().id(), correct, "right-1"));
 
         state = game.start(player.getId(), 1);
         state = game.ready(player.getId(), state.question().id());
         game.answerWorld(
                 player.getId(),
-                new ApiDtos.WorldAnswer(state.question().id(), answer(state.question().id())));
+                new ApiDtos.WorldAnswer(state.question().id(), answer(state.question().id()), "right-2"));
         state = game.playBonus(player.getId(), 1);
         assertEquals(4, state.heartsRemaining());
         state = game.ready(player.getId(), state.question().id());

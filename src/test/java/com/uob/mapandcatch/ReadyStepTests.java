@@ -35,6 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:readystep;DB_CLOSE_DELAY=-1",
@@ -123,7 +124,7 @@ class ReadyStepTests {
         long roundId = game.start(player.getId(), 1).question().id();
 
         assertThrows(ResponseStatusException.class,
-                () -> game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(roundId, "Germany")));
+                () -> game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(roundId, "Germany", "early-1")));
     }
 
     @Test
@@ -183,7 +184,7 @@ class ReadyStepTests {
     private void answerCorrectly(Player player) {
         ApiDtos.GameState state = game.start(player.getId(), 1);
         game.ready(player.getId(), state.question().id());
-        game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(state.question().id(), answer(state.question().id())));
+        game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(state.question().id(), answer(state.question().id()), UUID.randomUUID().toString()));
     }
 
     private void makeStale(long roundId) {

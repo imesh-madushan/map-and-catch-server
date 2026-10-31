@@ -58,9 +58,9 @@ public final class ApiDtos {
             boolean practice,
             Question question) {}
 
-    public record WorldAnswer(@NotNull Long roundId, @NotBlank String choice) {}
+    public record WorldAnswer(@NotNull Long roundId, @NotBlank String choice, @NotBlank @Size(max = 64) String requestId) {}
 
-    public record FishAnswer(@NotNull Long roundId, @NotNull @Min(0) Integer fish, @NotNull @Min(0) Integer chest) {}
+    public record FishAnswer(@NotNull Long roundId, @NotNull @Min(0) Integer fish, @NotNull @Min(0) Integer chest, @NotBlank @Size(max = 64) String requestId) {}
 
     public record AnswerResult(boolean correct, int heartsLost, int pointsEarned, GameState state) {}
 
