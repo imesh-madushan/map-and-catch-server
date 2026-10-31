@@ -70,7 +70,7 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
 
-        player.setPasswordHash(passwords.encode(input.newPassword()));
+        player.changePassword(passwords.encode(input.newPassword()));
         players.save(player);
     }
 

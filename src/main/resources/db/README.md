@@ -14,6 +14,7 @@ in `flyway_schema_history`.
 | V5 | Add `practice` to `player_level` so practice attempts can be kept off the leaderboard. |
 | V6 | Add `request_id` to `round_guess` (unique per round) so a repeated answer returns the saved result. |
 | V7 | Add a unique index on `lower(username)` so usernames are case-insensitive. It fails if two existing usernames differ only by case. |
+| V8 | Add `token_version` to `player`; a password change raises it so older tokens stop working. |
 
 ## Do not run applied migrations manually
 

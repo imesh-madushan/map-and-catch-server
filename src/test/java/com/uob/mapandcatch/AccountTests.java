@@ -2,7 +2,9 @@ package com.uob.mapandcatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -69,6 +71,23 @@ class AccountTests {
 
         mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void changingThePasswordEndsOlderSessions() throws Exception {
+        ApiDtos.Token old = auth.register(new ApiDtos.Register("session", "Session", "password123"));
+        mvc.perform(get("/me").header("Authorization", "Bearer " + old.token())).andExpect(status().isOk());
+
+        mvc.perform(put("/me/password")
+                        .header("Authorization", "Bearer " + old.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"password123\",\"newPassword\":\"newpassword456\"}"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/me").header("Authorization", "Bearer " + old.token())).andExpect(status().isUnauthorized());
+
+        ApiDtos.Token fresh = auth.login(new ApiDtos.Login("session", "newpassword456"));
+        mvc.perform(get("/me").header("Authorization", "Bearer " + fresh.token())).andExpect(status().isOk());
     }
 
     private ResultActions register(String username, String password) throws Exception {

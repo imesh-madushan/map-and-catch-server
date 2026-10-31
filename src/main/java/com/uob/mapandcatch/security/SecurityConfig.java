@@ -1,6 +1,7 @@
 package com.uob.mapandcatch.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.uob.mapandcatch.repository.PlayerRepository;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +12,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -62,10 +68,35 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKeySpec key) {
+    JwtDecoder jwtDecoder(SecretKeySpec key, PlayerRepository players) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("map-and-catch"));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer("map-and-catch"),
+                currentSession(players)));
         return decoder;
+    }
+
+    // A token stops working after a password change, because its version no longer matches the player's.
+    private OAuth2TokenValidator<Jwt> currentSession(PlayerRepository players) {
+        return jwt -> {
+            Number version = jwt.getClaim("ver");
+            int tokenVersion = version == null ? 0 : version.intValue();
+
+            try {
+                boolean current = players.findById(Long.parseLong(jwt.getSubject()))
+                        .map(player -> player.getTokenVersion() == tokenVersion)
+                        .orElse(false);
+
+                if (current) {
+                    return OAuth2TokenValidatorResult.success();
+                }
+            }
+            catch (NumberFormatException error) {
+                // A subject that is not a player id is never valid.
+            }
+
+            return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Session is no longer valid", null));
+        };
     }
 
     @Bean

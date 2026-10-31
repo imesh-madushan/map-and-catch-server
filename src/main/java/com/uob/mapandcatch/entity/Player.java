@@ -33,8 +33,10 @@ public class Player {
     private String displayName;
 
     @Column(name = "password_hash", nullable = false, length = 100)
-    @Setter
     private String passwordHash;
+
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -43,6 +45,11 @@ public class Player {
         this.username = username;
         this.displayName = displayName;
         this.passwordHash = passwordHash;
+    }
+
+    public void changePassword(String newHash) {
+        this.passwordHash = newHash;
+        this.tokenVersion++;
     }
 
     @PrePersist

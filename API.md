@@ -13,7 +13,7 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | POST | `/auth/register` | `username`, `displayName`, `password` |
 | POST | `/auth/login` | `username`, `password` |
 | GET, PUT | `/me` | Read or change display name |
-| PUT | `/me/password` | `currentPassword`, `newPassword` |
+| PUT | `/me/password` | `currentPassword`, `newPassword` (8 to 72 characters); ends all older sessions |
 | GET | `/levels` | Level progress and settings |
 | POST | `/levels/{number}/start` | Start, resume, or fetch the next World round |
 | POST | `/levels/{number}/reset` | Restart an unfinished level (repeating it before anything is played returns the same fresh attempt) |
@@ -30,6 +30,8 @@ A new question is first returned as `PREPARED`: only `imageUrl` is sent, `prompt
 Every answer needs a `requestId` (any unique text up to 64 characters, for example a UUID). Create a new one for each click or guess and reuse the same one only when you resend a request after a network failure. The server saves it with the guess; a repeated `requestId` returns the saved result without charging a heart or awarding points again, even after the round has closed.
 
 The browser displays `deadlineAt` but the server decides whether an answer was timely. A correct World answer closes the round. A wrong answer costs one heart and keeps the same round open. Call `/levels/{number}/start` after a closed round to receive the next question. A pending Fish offer has no question until the player chooses. A refresh or reopened page never costs hearts: calling `start` returns the same running round with the same `deadlineAt`, and the timer keeps running while the page was away. This is the same for World and Fish rounds. A Fish bonus costs two hearts only when the player presses Leave, answers wrongly, or returns after the deadline (one loss, settled once); leaving before Ready costs nothing.
+
+Usernames are case-insensitive: `Imesh` and `imesh` are the same account, and the spelling typed at registration is kept. Passwords may be 8 to 72 characters (and at most 72 bytes). Changing the password makes every older token, including the one used for the change, return 401, so the client logs in again with the new password.
 
 The leaderboard orders players by more points, then less total playing time, then fewer mistakes. Players equal on all three share the same `rank` (1, 1, 3) and are listed alphabetically. RESET and practice attempts are never counted.
 

@@ -26,6 +26,7 @@ public class JwtService {
                 .expiresAt(now.plusSeconds(86400))
                 .subject(player.getId().toString())
                 .claim("username", player.getUsername())
+                .claim("ver", player.getTokenVersion())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
