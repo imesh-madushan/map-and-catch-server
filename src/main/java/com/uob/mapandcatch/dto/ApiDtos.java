@@ -10,9 +10,9 @@ import java.util.List;
 public final class ApiDtos {
     private ApiDtos() {}
 
-    public record Register(@NotBlank @Size(max = 30) String username, @NotBlank @Size(max = 50) String displayName, @NotBlank @Size(min = 8) String password) {}
+    public record Register(@NotBlank @Size(max = 30) String username, @NotBlank @Size(max = 50) String displayName, @NotBlank @Size(min = 8, max = 72) String password) {}
 
-    public record Login(@NotBlank String username, @NotBlank String password) {}
+    public record Login(@NotBlank String username, @NotBlank @Size(max = 72) String password) {}
 
     public record Token(String token, long playerId, String username, String displayName) {}
 
@@ -20,7 +20,7 @@ public final class ApiDtos {
 
     public record ProfileUpdate(@NotBlank @Size(max = 50) String displayName) {}
 
-    public record PasswordUpdate(@NotBlank String currentPassword, @NotBlank @Size(min = 8) String newPassword) {}
+    public record PasswordUpdate(@NotBlank @Size(max = 72) String currentPassword, @NotBlank @Size(min = 8, max = 72) String newPassword) {}
 
     public record LevelView(
             int levelNo,

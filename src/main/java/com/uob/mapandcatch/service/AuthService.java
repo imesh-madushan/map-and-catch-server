@@ -13,9 +13,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+    // BCrypt only reads the first 72 bytes of a password.
+    private static final int MAX_PASSWORD_BYTES = 72;
+
     private final PlayerRepository players;
     private final PasswordEncoder passwords;
     private final JwtService tokens;
@@ -23,6 +28,7 @@ public class AuthService {
     @Transactional
     public ApiDtos.Token register(ApiDtos.Register input) {
         String username = input.username().trim();
+        requireUsablePassword(input.password());
 
         if (players.existsByUsernameIgnoreCase(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is taken");
@@ -35,7 +41,7 @@ public class AuthService {
     public ApiDtos.Token login(ApiDtos.Login input) {
         Player player = players.findByUsernameIgnoreCase(input.username().trim()).orElse(null);
 
-        if (player == null || !passwords.matches(input.password(), player.getPasswordHash())) {
+        if (player == null || tooLong(input.password()) || !passwords.matches(input.password(), player.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
@@ -58,12 +64,24 @@ public class AuthService {
 
     @Transactional
     public void changePassword(Player player, ApiDtos.PasswordUpdate input) {
-        if (!passwords.matches(input.currentPassword(), player.getPasswordHash())) {
+        requireUsablePassword(input.newPassword());
+
+        if (tooLong(input.currentPassword()) || !passwords.matches(input.currentPassword(), player.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
 
         player.setPasswordHash(passwords.encode(input.newPassword()));
         players.save(player);
+    }
+
+    private boolean tooLong(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+    }
+
+    private void requireUsablePassword(String password) {
+        if (tooLong(password)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long");
+        }
     }
 
     private ApiDtos.Token token(Player player) {
