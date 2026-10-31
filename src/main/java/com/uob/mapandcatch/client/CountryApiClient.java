@@ -27,27 +27,27 @@ import java.util.List;
 public class CountryApiClient {
     public record Country(String name, String capital, String flagUrl) {}
 
-    private static final List<Country> PRACTICE = List.of(
-            practice("Germany", "Berlin"),
-            practice("France", "Paris"),
-            practice("Japan", "Tokyo"),
-            practice("Canada", "Ottawa"),
-            practice("Italy", "Rome"),
-            practice("Spain", "Madrid"),
-            practice("Brazil", "Brasilia"),
-            practice("Australia", "Canberra"),
-            practice("Egypt", "Cairo"),
-            practice("Kenya", "Nairobi"),
-            practice("Norway", "Oslo"),
-            practice("Sweden", "Stockholm"),
-            practice("Mexico", "Mexico City"),
-            practice("Argentina", "Buenos Aires"),
-            practice("Peru", "Lima"),
-            practice("Thailand", "Bangkok"),
-            practice("Vietnam", "Hanoi"),
-            practice("Poland", "Warsaw"),
-            practice("Greece", "Athens"),
-            practice("Portugal", "Lisbon"));
+    private static final List<String[]> LOCAL_COUNTRIES = List.of(
+            new String[] {"Germany", "Berlin"},
+            new String[] {"France", "Paris"},
+            new String[] {"Japan", "Tokyo"},
+            new String[] {"Canada", "Ottawa"},
+            new String[] {"Italy", "Rome"},
+            new String[] {"Spain", "Madrid"},
+            new String[] {"Brazil", "Brasilia"},
+            new String[] {"Australia", "Canberra"},
+            new String[] {"Egypt", "Cairo"},
+            new String[] {"Kenya", "Nairobi"},
+            new String[] {"Norway", "Oslo"},
+            new String[] {"Sweden", "Stockholm"},
+            new String[] {"Mexico", "Mexico City"},
+            new String[] {"Argentina", "Buenos Aires"},
+            new String[] {"Peru", "Lima"},
+            new String[] {"Thailand", "Bangkok"},
+            new String[] {"Vietnam", "Hanoi"},
+            new String[] {"Poland", "Warsaw"},
+            new String[] {"Greece", "Athens"},
+            new String[] {"Portugal", "Lisbon"});
 
     private static final int PAGE_SIZE = 100;
     private static final int[] OFFSETS = {0, 100, 200};
@@ -65,8 +65,9 @@ public class CountryApiClient {
 
     public synchronized List<Country> countries() {
         if (isPractice()) {
-            log.debug("Country API: local mode, using {} built-in countries", PRACTICE.size());
-            return PRACTICE;
+            List<Country> local = localCountries();
+            log.debug("Country API: local mode, using {} built-in countries", local.size());
+            return local;
         }
 
         if (!cache.isEmpty() && cachedAt.isAfter(Instant.now().minus(Duration.ofDays(1)))) {
@@ -112,8 +113,10 @@ public class CountryApiClient {
         }
     }
 
-    private static Country practice(String name, String capital) {
-        return new Country(name, capital, "https://placehold.co/600x400/png?text=" + name.replace(' ', '+'));
+    private List<Country> localCountries() {
+        return LOCAL_COUNTRIES.stream()
+                .map(pair -> new Country(pair[0], pair[1], properties.placeholderImageUrl() + pair[0].replace(' ', '+')))
+                .toList();
     }
 
     private JsonNode fetchPage(int offset) throws Exception {

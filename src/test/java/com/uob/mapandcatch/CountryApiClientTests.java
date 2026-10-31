@@ -39,6 +39,6 @@ class CountryApiClientTests {
     }
 
     private CountryApiClient client(CountryApiProperties.Mode mode, String apiKey) {
-        return new CountryApiClient(null, new CountryApiProperties("https://example.test", apiKey, mode));
+        return new CountryApiClient(null, new CountryApiProperties("https://example.test", apiKey, mode, "https://placehold.co/600x400/png?text="));
     }
 }

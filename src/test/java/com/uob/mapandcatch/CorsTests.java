@@ -16,7 +16,7 @@ class CorsTests {
     @Autowired MockMvc mvc;
 
     @Test
-    void theLocalFrontendOriginsAreAllowedByDefault() throws Exception {
+    void theConfiguredFrontendOriginsAreAllowed() throws Exception {
         preflight("http://localhost:5173")
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));

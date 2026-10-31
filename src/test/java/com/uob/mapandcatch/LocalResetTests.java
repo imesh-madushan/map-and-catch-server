@@ -21,9 +21,12 @@ import java.sql.Statement;
 @IntegrationTest
 class LocalResetTests {
     private static final String NAME = "map_and_catch_resettest_local";
-    private static final String HOST = "jdbc:postgresql://localhost:5432/";
 
     @Autowired Environment real;
+
+    private String host() {
+        return "jdbc:postgresql://" + real.getRequiredProperty("DB_HOST") + ":" + real.getRequiredProperty("DB_PORT") + "/";
+    }
 
     @BeforeEach
     @AfterEach
@@ -56,7 +59,7 @@ class LocalResetTests {
 
     private void start(String mode, boolean reset) {
         MockEnvironment environment = new MockEnvironment()
-                .withProperty("spring.datasource.url", HOST + NAME)
+                .withProperty("spring.datasource.url", host() + NAME)
                 .withProperty("spring.datasource.username", real.getRequiredProperty("spring.datasource.username"))
                 .withProperty("spring.datasource.password", real.getRequiredProperty("spring.datasource.password"))
                 .withProperty("mapandcatch.environment", mode)
@@ -84,7 +87,7 @@ class LocalResetTests {
 
     private Connection connect(String database) throws SQLException {
         return DriverManager.getConnection(
-                HOST + database,
+                host() + database,
                 real.getRequiredProperty("spring.datasource.username"),
                 real.getRequiredProperty("spring.datasource.password"));
     }
