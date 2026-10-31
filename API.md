@@ -33,7 +33,7 @@ The browser displays `deadlineAt` but the server decides whether an answer was t
 
 Practice mode is for API testing only. Set `COUNTRIES_MODE=practice` in `.env` to use 20 built-in countries with placeholder flag images instead of the country API. Attempts started in practice mode are marked `practice: true` in the game state and are left out of every leaderboard. Practice progress is saved in the same database, so use a separate database for testing.
 
-Only public choices and image URLs appear in API responses. Correct answers stay in `game_round.answer_data`. Country question data is cleared before the provider's three-day retention limit. The backend requires the country API key for World questions; an upstream failure creates no timed round and removes no hearts.
+Only public choices and image URLs appear in API responses. Correct answers stay in `game_round.answer_data`. Country question data is cleared before the provider's three-day retention limit. The backend requires the country API key for World questions; an upstream failure creates no timed round and removes no hearts. The country and Fish calls run outside any database transaction, so a slow provider does not block the player's other requests. If loading fails for a level that was just started, the level stays started and the next `start` call tries again.
 
 ## Running
 
