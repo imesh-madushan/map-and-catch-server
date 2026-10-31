@@ -1,5 +1,6 @@
 package com.uob.mapandcatch.repository;
 
+import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.PlayerLevel;
 import com.uob.mapandcatch.enums.AttemptStatus;
 
@@ -7,6 +8,8 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -19,9 +22,26 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> 
 
     Optional<PlayerLevel> findByPlayer_IdAndStatus(Long playerId, AttemptStatus status);
 
-    List<PlayerLevel> findByStatusIn(Collection<AttemptStatus> statuses);
+    @Query("""
+            select new com.uob.mapandcatch.dto.ApiDtos$LeaderboardEntry(
+                    p.id, p.displayName, sum(a.points + a.bonusPoints), 0)
+            from PlayerLevel a join a.player p
+            where a.status in :statuses
+            group by p.id, p.displayName
+            order by sum(a.points + a.bonusPoints) desc, p.displayName, p.id
+            """)
+    List<ApiDtos.LeaderboardEntry> overallLeaderboard(@Param("statuses") Collection<AttemptStatus> statuses);
 
-    List<PlayerLevel> findByStatusInAndLevelNo(Collection<AttemptStatus> statuses, int levelNo);
+    @Query("""
+            select new com.uob.mapandcatch.dto.ApiDtos$LeaderboardEntry(
+                    p.id, p.displayName, sum(a.points + a.bonusPoints), a.levelNo)
+            from PlayerLevel a join a.player p
+            where a.status in :statuses and a.levelNo = :levelNo
+            group by p.id, p.displayName, a.levelNo
+            order by sum(a.points + a.bonusPoints) desc, p.displayName, p.id
+            """)
+    List<ApiDtos.LeaderboardEntry> levelLeaderboard(
+            @Param("statuses") Collection<AttemptStatus> statuses, @Param("levelNo") int levelNo);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PlayerLevel> findWithLockByPlayer_IdAndLevelNoAndStatusIn(

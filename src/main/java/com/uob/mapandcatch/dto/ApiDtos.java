@@ -69,5 +69,5 @@ public final class ApiDtos {
     public record AnswerResult(
             boolean correct, int heartsLost, int pointsEarned, GameState state) {}
 
-    public record LeaderboardEntry(long playerId, String displayName, int points, int levelNo) {}
+    public record LeaderboardEntry(long playerId, String displayName, long points, int levelNo) {}
 }
