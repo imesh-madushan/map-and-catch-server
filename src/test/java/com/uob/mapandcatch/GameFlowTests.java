@@ -105,6 +105,36 @@ class GameFlowTests {
     }
 
     @Test
+    void levelListShowsTheHeartsAndProgressOfTheAttempt() throws Exception {
+        ApiDtos.Token token =
+                auth.register(new ApiDtos.Register("level-list", "Level List", "password123"));
+        long playerId = token.playerId();
+        mvc.perform(get("/levels").header("Authorization", "Bearer " + token.token()))
+                .andExpect(jsonPath("$[0].heartsRemaining").value(5))
+                .andExpect(jsonPath("$[0].correctCount").value(0));
+
+        ApiDtos.GameState state = game.start(playerId, 1);
+        state = game.ready(playerId, state.question().id());
+        String correct = answer(state.question().id());
+        String wrong =
+                state.question().options().stream()
+                        .filter(choice -> !choice.equals(correct))
+                        .findFirst()
+                        .orElseThrow();
+        game.answerWorld(playerId, new ApiDtos.WorldAnswer(state.question().id(), wrong, "list-1"));
+        game.answerWorld(playerId, new ApiDtos.WorldAnswer(state.question().id(), correct, "list-2"));
+
+        mvc.perform(get("/levels").header("Authorization", "Bearer " + token.token()))
+                .andExpect(jsonPath("$[0].state").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$[0].heartsRemaining").value(4))
+                .andExpect(jsonPath("$[0].correctCount").value(1))
+                .andExpect(jsonPath("$[0].mistakes").value(1))
+                .andExpect(jsonPath("$[0].points").value(org.hamcrest.Matchers.greaterThan(0)))
+                .andExpect(jsonPath("$[1].heartsRemaining").value(5))
+                .andExpect(jsonPath("$[1].points").value(0));
+    }
+
+    @Test
     void registrationIssuesUsableToken() {
         ApiDtos.Token token =
                 auth.register(new ApiDtos.Register("newplayer", "New Player", "password123"));

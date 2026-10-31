@@ -29,7 +29,12 @@ public final class ApiDtos {
             int secondsPerRound,
             int startingHearts,
             int basePoints,
-            int timeBonusPoints) {}
+            int timeBonusPoints,
+            int heartsRemaining,
+            int correctCount,
+            int mistakes,
+            int points,
+            int totalTimeSec) {}
 
     public record Question(
             long id,

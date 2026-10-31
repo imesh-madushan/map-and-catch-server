@@ -14,7 +14,7 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | POST | `/auth/login` | `username`, `password` |
 | GET, PUT | `/me` | Read or change display name |
 | PUT | `/me/password` | `currentPassword`, `newPassword` (8 to 72 characters); ends all older sessions |
-| GET | `/levels` | Level progress and settings |
+| GET | `/levels` | Level settings and the player's progress: `state`, `heartsRemaining`, `correctCount`, `mistakes`, `points` and `totalTimeSec` |
 | POST | `/levels/{number}/start` | Start, resume, or fetch the next World round |
 | POST | `/levels/{number}/reset` | Restart an unfinished level (repeating it before anything is played returns the same fresh attempt) |
 | POST | `/game/rounds/{roundId}/ready` | Start the timer for a prepared question and reveal it |

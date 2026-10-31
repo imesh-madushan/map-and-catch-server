@@ -57,6 +57,7 @@ public class LevelService {
 
         for (int number = 1; number <= Math.max(MIN_LISTED_LEVELS, highest + 1); number++) {
             Level settings = settings(number);
+            PlayerLevel attempt = live.get(number);
             result.add(new ApiDtos.LevelView(
                     number,
                     stateOf(number, live),
@@ -64,7 +65,12 @@ public class LevelService {
                     settings.getSecondsPerRound(),
                     settings.getStartingHearts(),
                     settings.getBasePoints(),
-                    settings.getTimeBonusPoints()));
+                    settings.getTimeBonusPoints(),
+                    attempt == null ? settings.getStartingHearts() : attempt.getHeartsRemaining(),
+                    attempt == null ? 0 : attempt.getCorrectCount(),
+                    attempt == null ? 0 : attempt.getMistakes(),
+                    attempt == null ? 0 : attempt.getPoints(),
+                    attempt == null ? 0 : attempt.getTotalTimeSec()));
         }
 
         return result;
