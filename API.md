@@ -23,6 +23,7 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | POST | `/game/bonus/{levelNo}/skip` | Skip pending bonus |
 | POST | `/game/bonus/{levelNo}/leave` | Leave the active bonus on purpose and lose two hearts |
 | POST | `/game/bonus/answer` | `roundId`, `fish`, `chest`, `requestId` |
+| GET | `/health` | Public. `{"status":"UP"}` when the database answers, otherwise 503 with `DOWN` |
 | GET | `/leaderboard?level=1` | Overall or numbered-level ranking with `rank`, `points`, `totalTimeSec` and `mistakes` |
 
 A new question is first returned as `PREPARED`: only `imageUrl` is sent, `prompt` and `options` are empty and there is no timer. The browser preloads the image, enables a Ready button, and calls `/game/rounds/{roundId}/ready`. The server then sets `shownAt` and `deadlineAt` and returns the full question. Calling Ready again keeps the same deadline. A prepared round costs no hearts, is returned again on resume, and is released after five minutes without Ready.
