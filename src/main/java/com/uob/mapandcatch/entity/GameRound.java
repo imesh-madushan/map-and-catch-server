@@ -13,6 +13,7 @@ import lombok.Setter;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "game_round")
@@ -99,9 +100,11 @@ public class GameRound {
     }
 
     public void start(Instant now, int seconds) {
+        // PostgreSQL keeps microseconds, so cut the time here to return the same value before and after a reload.
+        Instant shown = now.truncatedTo(ChronoUnit.MICROS);
         this.status = RoundStatus.ACTIVE;
-        this.shownAt = now;
-        this.deadlineAt = now.plusSeconds(seconds);
+        this.shownAt = shown;
+        this.deadlineAt = shown.plusSeconds(seconds);
     }
 
     public boolean hasExpired(Instant now) {

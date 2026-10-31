@@ -111,6 +111,19 @@ class ExternalCallTests {
         assertEquals(1, rounds.count());
     }
 
+    @Test
+    void theDeadlineIsTheSameBeforeAndAfterAReloadFromTheDatabase() {
+        when(countries.countries()).thenReturn(COUNTRIES);
+        Player player = players.save(new Player("reload", "Reload", "not-used-here"));
+        long roundId = game.start(player.getId(), 1).question().id();
+
+        ApiDtos.Question started = game.ready(player.getId(), roundId).question();
+        ApiDtos.Question reloaded = game.start(player.getId(), 1).question();
+
+        assertEquals(started.shownAt(), reloaded.shownAt());
+        assertEquals(started.deadlineAt(), reloaded.deadlineAt());
+    }
+
     private void answerCorrectly(Player player, String requestId) {
         long roundId = game.start(player.getId(), 1).question().id();
         game.ready(player.getId(), roundId);
