@@ -3,6 +3,7 @@ package com.uob.mapandcatch.client;
 import com.uob.mapandcatch.config.FishApiProperties;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class FishApiClient {
@@ -32,7 +34,9 @@ public class FishApiClient {
                     .timeout(Duration.ofSeconds(10))
                     .GET()
                     .build();
+            long started = System.nanoTime();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            log.debug("Fish API: answered {} in {} ms", response.statusCode(), (System.nanoTime() - started) / 1_000_000);
 
             if (response.statusCode() != 200) {
                 throw new IllegalStateException("Fish API returned " + response.statusCode());
@@ -52,9 +56,11 @@ public class FishApiClient {
                 throw new IllegalStateException("Fish API did not return counts");
             }
 
+            log.debug("Fish API: received a bonus image {}", image);
             return new FishQuestion(image, fish, chest);
         }
         catch (Exception e) {
+            log.warn("Fish API call failed: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Fish bonus is temporarily unavailable", e);
         }
     }

@@ -3,6 +3,7 @@ package com.uob.mapandcatch.client;
 import com.uob.mapandcatch.config.CountryApiProperties;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CountryApiClient {
@@ -63,10 +65,12 @@ public class CountryApiClient {
 
     public synchronized List<Country> countries() {
         if (isPractice()) {
+            log.debug("Country API: practice mode, using {} built-in countries", PRACTICE.size());
             return PRACTICE;
         }
 
         if (!cache.isEmpty() && cachedAt.isAfter(Instant.now().minus(Duration.ofDays(1)))) {
+            log.debug("Country API: using {} cached countries", cache.size());
             return cache;
         }
 
@@ -99,9 +103,11 @@ public class CountryApiClient {
 
             cache = List.copyOf(countries);
             cachedAt = Instant.now();
+            log.debug("Country API: loaded and cached {} usable countries", cache.size());
             return cache;
         }
         catch (Exception e) {
+            log.warn("Country API call failed: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Country questions are temporarily unavailable", e);
         }
     }
@@ -118,7 +124,9 @@ public class CountryApiClient {
                 .header("Authorization", "Bearer " + properties.apiKey())
                 .GET()
                 .build();
+        long started = System.nanoTime();
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        log.debug("Country API: offset {} answered {} in {} ms", offset, response.statusCode(), (System.nanoTime() - started) / 1_000_000);
 
         if (response.statusCode() != 200) {
             throw new IllegalStateException("Country API returned " + response.statusCode());
