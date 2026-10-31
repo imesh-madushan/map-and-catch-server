@@ -2,6 +2,8 @@
 
 Java 21, Spring Boot, JPA and Flyway. The migrations and the tests both use PostgreSQL. Copy `.env.example` to `.env` and set the database credentials, a random JWT secret of at least 32 bytes, and the REST Countries API key. Never commit `.env`.
 
+Every setting in `.env.example` is required, and nothing has a built-in default: the database address, the ports, the country and Fish API addresses, the allowed web addresses and the mode. The server stops at startup and names any setting that is missing or empty (`COUNTRIES_API_KEY` is only needed when `ENVIRONMENT=production`, and `LOCAL_IMAGE_URL` only when `ENVIRONMENT=local`).
+
 The single Maven project uses `controller`, `dto`, `entity`, `enums`, `repository`, `service`, `client`, `security`, `config`, and `exception` packages under `com.uob.mapandcatch`. Spring Security verifies bearer tokens before controllers run. Controllers get the verified player ID through `CurrentPlayer`; `JwtService` issues tokens during registration and login. Business errors use a common response with `timestamp`, `status`, `code`, `message`, and `path`.
 
 ## Authenticated requests
