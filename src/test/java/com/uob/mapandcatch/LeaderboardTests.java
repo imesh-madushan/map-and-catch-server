@@ -15,21 +15,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 
 // No @Transactional here: the leaderboard must work with no open session, like a real request.
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:leaderboard;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "mapandcatch.jwt.secret=01234567890123456789012345678901"
-})
+@IntegrationTest
 class LeaderboardTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired PlayerRepository players;
@@ -41,9 +33,7 @@ class LeaderboardTests {
 
     @BeforeEach
     void seed() {
-        jdbc.update("INSERT INTO level (id, level_no, type, required_correct, seconds_per_round,"
-                + " starting_hearts, base_points, time_bonus_points, bonus_after_correct,"
-                + " created_at) VALUES (1,1,'NORMAL',3,40,5,50,50,2,CURRENT_TIMESTAMP)");
+        clean();
         when(countries.countries()).thenReturn(List.of(
                 new CountryApiClient.Country("Germany", "Berlin", "https://example.test/de.png"),
                 new CountryApiClient.Country("France", "Paris", "https://example.test/fr.png"),
@@ -57,7 +47,6 @@ class LeaderboardTests {
         jdbc.update("DELETE FROM game_round");
         jdbc.update("DELETE FROM player_level");
         jdbc.update("DELETE FROM player");
-        jdbc.update("DELETE FROM level");
     }
 
     @Test
@@ -66,7 +55,7 @@ class LeaderboardTests {
         Player ben = startLevelOne("ben", "Ben", 120, 0);
         Player cara = startLevelOne("cara", "Cara", 999, 0);
         Player dana = startLevelOne("dana", "Dana", 500, 0);
-        jdbc.update("UPDATE player_level SET status = 'RESET' WHERE player_id = ?", cara.getId());
+        jdbc.update("UPDATE player_level SET status = 'RESET', reset_at = CURRENT_TIMESTAMP WHERE player_id = ?", cara.getId());
         jdbc.update("UPDATE player_level SET practice = TRUE WHERE player_id = ?", dana.getId());
 
         List<ApiDtos.LeaderboardEntry> overall = leaderboard.list(null);

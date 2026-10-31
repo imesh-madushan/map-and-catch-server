@@ -1,6 +1,6 @@
 # Map & Catch backend
 
-Java 21, Spring Boot, JPA and Flyway. The existing migrations use PostgreSQL; H2 is used only for isolated tests. Copy `.env.example` to `.env` and set the database credentials, a random JWT secret of at least 32 bytes, and the REST Countries API key. Never commit `.env`.
+Java 21, Spring Boot, JPA and Flyway. The migrations and the tests both use PostgreSQL. Copy `.env.example` to `.env` and set the database credentials, a random JWT secret of at least 32 bytes, and the REST Countries API key. Never commit `.env`.
 
 The single Maven project uses `controller`, `dto`, `entity`, `enums`, `repository`, `service`, `client`, `security`, `config`, and `exception` packages under `com.uob.mapandcatch`. Spring Security verifies bearer tokens before controllers run. Controllers get the verified player ID through `CurrentPlayer`; `JwtService` issues tokens during registration and login. Business errors use a common response with `timestamp`, `status`, `code`, `message`, and `path`.
 
@@ -41,4 +41,4 @@ Only public choices and image URLs appear in API responses. Correct answers stay
 
 ## Running
 
-On Windows, `.\mvnw.cmd spring-boot:run` starts the server. Flyway adds tables on the first successful PostgreSQL connection and applies new migrations on later starts. `.\mvnw.cmd test` runs isolated H2 tests without your PostgreSQL credentials.
+On Windows, `.\mvnw.cmd spring-boot:run` starts the server. Flyway adds tables on the first successful PostgreSQL connection and applies new migrations on later starts. `.\mvnw.cmd test` needs PostgreSQL running and your `.env` credentials. The tests use their own database, `map_and_catch_test`, which is created if missing and migrated by Flyway, so your real `map_and_catch` data is never touched.

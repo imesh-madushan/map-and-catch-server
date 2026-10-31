@@ -21,7 +21,6 @@ import com.uob.mapandcatch.service.GameService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -32,15 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 
-@SpringBootTest(
-        properties = {
-            "spring.datasource.url=jdbc:h2:mem:gameflow;DB_CLOSE_DELAY=-1",
-            "spring.datasource.username=sa",
-            "spring.datasource.password=",
-            "spring.flyway.enabled=false",
-            "spring.jpa.hibernate.ddl-auto=create-drop",
-            "mapandcatch.jwt.secret=01234567890123456789012345678901"
-        })
+@IntegrationTest
 @Transactional
 @AutoConfigureMockMvc
 class GameFlowTests {
@@ -58,15 +49,6 @@ class GameFlowTests {
 
     @BeforeEach
     void seed() {
-        jdbc.update(
-                "INSERT INTO level (id, level_no, type, required_correct, seconds_per_round,"
-                        + " starting_hearts, base_points, time_bonus_points, bonus_after_correct,"
-                        + " created_at) VALUES (1,1,'NORMAL',3,40,5,50,50,2,CURRENT_TIMESTAMP)");
-        jdbc.update(
-                "INSERT INTO level (id, level_no, type, required_correct, seconds_per_round,"
-                        + " starting_hearts, base_points, time_bonus_points, bonus_after_correct,"
-                        + " created_at) VALUES"
-                        + " (6,NULL,'BONUS',1,10,NULL,50,200,NULL,CURRENT_TIMESTAMP)");
         when(countries.countries())
                 .thenReturn(
                         List.of(

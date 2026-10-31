@@ -21,7 +21,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -32,14 +31,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 // No @Transactional here, so the service decides when transactions start and end.
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:externalcalls;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "mapandcatch.jwt.secret=01234567890123456789012345678901"
-})
+@IntegrationTest
 class ExternalCallTests {
     private static final List<CountryApiClient.Country> COUNTRIES = List.of(
             new CountryApiClient.Country("Germany", "Berlin", "https://example.test/de.png"),
@@ -58,12 +50,7 @@ class ExternalCallTests {
 
     @BeforeEach
     void seed() {
-        jdbc.update("INSERT INTO level (id, level_no, type, required_correct, seconds_per_round,"
-                + " starting_hearts, base_points, time_bonus_points, bonus_after_correct,"
-                + " created_at) VALUES (1,1,'NORMAL',3,40,5,50,50,2,CURRENT_TIMESTAMP)");
-        jdbc.update("INSERT INTO level (id, level_no, type, required_correct, seconds_per_round,"
-                + " starting_hearts, base_points, time_bonus_points, bonus_after_correct,"
-                + " created_at) VALUES (6,NULL,'BONUS',1,10,NULL,50,200,NULL,CURRENT_TIMESTAMP)");
+        clean();
     }
 
     @AfterEach
@@ -72,7 +59,6 @@ class ExternalCallTests {
         jdbc.update("DELETE FROM game_round");
         jdbc.update("DELETE FROM player_level");
         jdbc.update("DELETE FROM player");
-        jdbc.update("DELETE FROM level");
     }
 
     @Test
