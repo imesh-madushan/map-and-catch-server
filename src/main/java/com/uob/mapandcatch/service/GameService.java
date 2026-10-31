@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.ObjectMapper;
@@ -37,36 +38,18 @@ public class GameService {
     private final WorldQuestionService world;
     private final FishApiClient fish;
     private final ObjectMapper json;
+    private final TransactionTemplate tx;
 
-    @Transactional
     public ApiDtos.GameState start(long playerId, int levelNo) {
-        Player player = lockedPlayer(playerId);
-        PlayerLevel attempt = attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)
-                .orElseGet(() -> beginAttempt(player, levelNo));
+        Plan plan = tx.execute(status -> planStart(playerId, levelNo));
 
-        if (attempt.getStatus() == AttemptStatus.COMPLETED) {
-            return state(attempt);
+        if (plan.done() != null) {
+            return plan.done();
         }
 
-        Optional<GameRound> open = activeRound(attempt);
-        if (open.isPresent()) {
-            settleOpenRound(attempt, open.get());
-            return state(attempt);
-        }
-
-        Optional<GameRound> prepared = preparedRound(attempt);
-        if (prepared.isPresent() && !isStale(prepared.get())) {
-            return state(attempt);
-        }
-
-        prepared.ifPresent(this::release);
-
-        if (attempt.getStatus() == AttemptStatus.IN_PROGRESS
-                && attempt.getBonusStatus() != BonusStatus.PENDING) {
-            createWorld(attempt);
-        }
-
-        return state(attempt);
+        // The country API can be slow, so it is called outside any transaction and player lock.
+        PreparedQuestion question = world.prepare(levelNo, plan.roundNo());
+        return tx.execute(status -> saveQuestion(playerId, levelNo, plan.roundNo(), question));
     }
 
     @Transactional
@@ -159,35 +142,16 @@ public class GameService {
         return new ApiDtos.AnswerResult(correct, lost, gained, state(attempt));
     }
 
-    @Transactional
     public ApiDtos.GameState playBonus(long playerId, int levelNo) {
-        PlayerLevel attempt = activeAttempt(playerId, levelNo);
+        Plan plan = tx.execute(status -> planBonus(playerId, levelNo));
 
-        if (attempt.getBonusStatus() != BonusStatus.PENDING || attempt.getHeartsRemaining() < BONUS_HEARTS_LOST) {
-            throw conflict("Bonus is not available");
+        if (plan.done() != null) {
+            return plan.done();
         }
 
-        Optional<GameRound> prepared = preparedRound(attempt);
-        if (prepared.isPresent() && !isStale(prepared.get())) {
-            return state(attempt);
-        }
-
-        prepared.ifPresent(this::release);
-
+        // Same as start: the Fish API is called outside any transaction and player lock.
         FishApiClient.FishQuestion question = fish.fetch();
-        GameRound gameRound = new GameRound(
-                attempt,
-                nextRoundNo(attempt),
-                GameType.FISH_BONUS,
-                QuestionType.FISH_COUNT,
-                "Count the fish and chests",
-                question.imageUrl(),
-                "{}",
-                json.writeValueAsString(Map.of("fish", question.fish(), "chest", question.chest())),
-                Instant.now());
-
-        rounds.save(gameRound);
-        return state(attempt);
+        return tx.execute(status -> saveBonus(playerId, levelNo, question));
     }
 
     @Transactional
@@ -382,9 +346,49 @@ public class GameService {
         }
     }
 
-    private void createWorld(PlayerLevel attempt) {
-        int roundNo = nextRoundNo(attempt);
-        PreparedQuestion question = world.prepare(attempt.getLevelNo(), roundNo);
+    private Plan planStart(long playerId, int levelNo) {
+        Player player = lockedPlayer(playerId);
+        PlayerLevel attempt = attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)
+                .orElseGet(() -> beginAttempt(player, levelNo));
+
+        if (attempt.getStatus() == AttemptStatus.COMPLETED) {
+            return new Plan(state(attempt), 0);
+        }
+
+        Optional<GameRound> open = activeRound(attempt);
+        if (open.isPresent()) {
+            settleOpenRound(attempt, open.get());
+            return new Plan(state(attempt), 0);
+        }
+
+        Optional<GameRound> prepared = preparedRound(attempt);
+        if (prepared.isPresent() && !isStale(prepared.get())) {
+            return new Plan(state(attempt), 0);
+        }
+
+        prepared.ifPresent(this::release);
+
+        if (attempt.getStatus() == AttemptStatus.IN_PROGRESS
+                && attempt.getBonusStatus() != BonusStatus.PENDING) {
+            return new Plan(null, nextRoundNo(attempt));
+        }
+
+        return new Plan(state(attempt), 0);
+    }
+
+    private ApiDtos.GameState saveQuestion(long playerId, int levelNo, int roundNo, PreparedQuestion question) {
+        lockedPlayer(playerId);
+        PlayerLevel attempt = attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)
+                .orElseThrow(() -> conflict("No active level"));
+
+        // Something may have changed while the question was loading. The next start call decides again.
+        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS
+                || attempt.getBonusStatus() == BonusStatus.PENDING
+                || activeRound(attempt).isPresent()
+                || preparedRound(attempt).isPresent()
+                || nextRoundNo(attempt) != roundNo) {
+            return state(attempt);
+        }
 
         GameRound gameRound = new GameRound(
                 attempt,
@@ -398,6 +402,48 @@ public class GameService {
                 Instant.now());
 
         rounds.save(gameRound);
+        return state(attempt);
+    }
+
+    private Plan planBonus(long playerId, int levelNo) {
+        PlayerLevel attempt = activeAttempt(playerId, levelNo);
+
+        if (attempt.getBonusStatus() != BonusStatus.PENDING || attempt.getHeartsRemaining() < BONUS_HEARTS_LOST) {
+            throw conflict("Bonus is not available");
+        }
+
+        Optional<GameRound> prepared = preparedRound(attempt);
+        if (prepared.isPresent() && !isStale(prepared.get())) {
+            return new Plan(state(attempt), 0);
+        }
+
+        prepared.ifPresent(this::release);
+        return new Plan(null, 0);
+    }
+
+    private ApiDtos.GameState saveBonus(long playerId, int levelNo, FishApiClient.FishQuestion question) {
+        PlayerLevel attempt = activeAttempt(playerId, levelNo);
+
+        // Something may have changed while the image was loading, so check again.
+        if (attempt.getBonusStatus() != BonusStatus.PENDING
+                || attempt.getHeartsRemaining() < BONUS_HEARTS_LOST
+                || preparedRound(attempt).isPresent()) {
+            return state(attempt);
+        }
+
+        GameRound gameRound = new GameRound(
+                attempt,
+                nextRoundNo(attempt),
+                GameType.FISH_BONUS,
+                QuestionType.FISH_COUNT,
+                "Count the fish and chests",
+                question.imageUrl(),
+                "{}",
+                json.writeValueAsString(Map.of("fish", question.fish(), "chest", question.chest())),
+                Instant.now());
+
+        rounds.save(gameRound);
+        return state(attempt);
     }
 
     private void finish(GameRound round, RoundStatus status, Instant when) {
@@ -468,4 +514,6 @@ public class GameService {
                 round.getShownAt(),
                 round.getDeadlineAt());
     }
+
+    private record Plan(ApiDtos.GameState done, int roundNo) {}
 }
