@@ -136,6 +136,11 @@ public class GameService {
             throw GameSupport.conflict("Completed levels cannot be restarted");
         }
 
+        // Nothing was played on this attempt yet, so a repeated reset changes nothing.
+        if (old.getStatus() == AttemptStatus.IN_PROGRESS && rounds.countByPlayerLevel_Id(old.getId()) == 0) {
+            return support.state(old);
+        }
+
         attempts.findByPlayer_IdAndStatus(playerId, AttemptStatus.IN_PROGRESS)
                 .filter(other -> !other.getId().equals(old.getId()))
                 .ifPresent(other -> {

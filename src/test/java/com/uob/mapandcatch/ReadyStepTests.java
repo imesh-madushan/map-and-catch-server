@@ -115,6 +115,7 @@ class ReadyStepTests {
 
         assertFalse(game.start(player.getId(), 1).practice());
         game.reset(player.getId(), 1);
+        game.start(player.getId(), 1);
 
         when(countries.isPractice()).thenReturn(true);
         assertTrue(game.reset(player.getId(), 1).practice());
@@ -181,6 +182,23 @@ class ReadyStepTests {
         assertNull(skipped.question());
         assertEquals(BonusStatus.DONE, skipped.bonusStatus());
         assertEquals(RoundStatus.ABANDONED, rounds.findById(fishId).orElseThrow().getStatus());
+    }
+
+    @Test
+    void repeatedResetKeepsTheFreshAttempt() {
+        Player player = players.save(new Player("reset", "Reset", "not-used-here"));
+        long first = game.start(player.getId(), 1).attemptId();
+
+        long fresh = game.reset(player.getId(), 1).attemptId();
+        long repeated = game.reset(player.getId(), 1).attemptId();
+
+        assertNotEquals(first, fresh);
+        assertEquals(fresh, repeated);
+
+        game.start(player.getId(), 1);
+        long next = game.reset(player.getId(), 1).attemptId();
+
+        assertNotEquals(fresh, next);
     }
 
     @Test
