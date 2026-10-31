@@ -14,6 +14,7 @@ import com.uob.mapandcatch.entity.Player;
 import com.uob.mapandcatch.enums.RoundStatus;
 import com.uob.mapandcatch.repository.GameRoundRepository;
 import com.uob.mapandcatch.repository.PlayerRepository;
+import com.uob.mapandcatch.service.BonusService;
 import com.uob.mapandcatch.service.GameService;
 
 import org.junit.jupiter.api.AfterEach;
@@ -50,6 +51,7 @@ class ExternalCallTests {
     @Autowired PlayerRepository players;
     @Autowired GameRoundRepository rounds;
     @Autowired GameService game;
+    @Autowired BonusService bonus;
 
     @MockitoBean CountryApiClient countries;
     @MockitoBean FishApiClient fish;
@@ -100,7 +102,7 @@ class ExternalCallTests {
         answerCorrectly(player, "req-1");
         answerCorrectly(player, "req-2");
 
-        ApiDtos.GameState state = game.playBonus(player.getId(), 1);
+        ApiDtos.GameState state = bonus.play(player.getId(), 1);
 
         assertFalse(inTransaction.get());
         assertEquals(RoundStatus.PREPARED, state.question().status());

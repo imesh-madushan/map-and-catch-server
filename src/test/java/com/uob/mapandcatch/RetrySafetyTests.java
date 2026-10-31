@@ -14,6 +14,7 @@ import com.uob.mapandcatch.enums.AttemptStatus;
 import com.uob.mapandcatch.repository.GameRoundRepository;
 import com.uob.mapandcatch.repository.PlayerRepository;
 import com.uob.mapandcatch.repository.RoundGuessRepository;
+import com.uob.mapandcatch.service.BonusService;
 import com.uob.mapandcatch.service.GameService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ class RetrySafetyTests {
     @Autowired GameRoundRepository rounds;
     @Autowired RoundGuessRepository guesses;
     @Autowired GameService game;
+    @Autowired BonusService bonus;
 
     @MockitoBean CountryApiClient countries;
     @MockitoBean FishApiClient fish;
@@ -104,7 +106,7 @@ class RetrySafetyTests {
         Player player = players.save(new Player("final", "Final", "not-used-here"));
         answerCorrectly(player, "req-1");
         answerCorrectly(player, "req-2");
-        game.skipBonus(player.getId(), 1);
+        bonus.skip(player.getId(), 1);
         ApiDtos.Question last = startAndReady(player);
 
         ApiDtos.AnswerResult first = game.answerWorld(player.getId(), new ApiDtos.WorldAnswer(last.id(), answer(last.id()), "req-3"));
@@ -137,16 +139,16 @@ class RetrySafetyTests {
         Player player = players.save(new Player("fish", "Fish", "not-used-here"));
         answerCorrectly(player, "req-1");
         answerCorrectly(player, "req-2");
-        ApiDtos.Question bonus = game.playBonus(player.getId(), 1).question();
-        game.ready(player.getId(), bonus.id());
+        ApiDtos.Question offer = bonus.play(player.getId(), 1).question();
+        game.ready(player.getId(), offer.id());
 
-        ApiDtos.AnswerResult first = game.answerFish(player.getId(), new ApiDtos.FishAnswer(bonus.id(), 0, 0, "fish-1"));
-        ApiDtos.AnswerResult retry = game.answerFish(player.getId(), new ApiDtos.FishAnswer(bonus.id(), 0, 0, "fish-1"));
+        ApiDtos.AnswerResult first = bonus.answer(player.getId(), new ApiDtos.FishAnswer(offer.id(), 0, 0, "fish-1"));
+        ApiDtos.AnswerResult retry = bonus.answer(player.getId(), new ApiDtos.FishAnswer(offer.id(), 0, 0, "fish-1"));
 
         assertEquals(3, first.state().heartsRemaining());
         assertEquals(3, retry.state().heartsRemaining());
         assertEquals(2, retry.heartsLost());
-        assertEquals(1, guesses.findByRound_Id(bonus.id()).size());
+        assertEquals(1, guesses.findByRound_Id(offer.id()).size());
     }
 
     @Test

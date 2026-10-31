@@ -21,6 +21,7 @@ import com.uob.mapandcatch.enums.GameType;
 import com.uob.mapandcatch.enums.RoundStatus;
 import com.uob.mapandcatch.repository.GameRoundRepository;
 import com.uob.mapandcatch.repository.PlayerRepository;
+import com.uob.mapandcatch.service.BonusService;
 import com.uob.mapandcatch.service.GameService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +52,7 @@ class ReadyStepTests {
     @Autowired PlayerRepository players;
     @Autowired GameRoundRepository rounds;
     @Autowired GameService game;
+    @Autowired BonusService bonus;
 
     @MockitoBean CountryApiClient countries;
     @MockitoBean FishApiClient fish;
@@ -160,7 +162,7 @@ class ReadyStepTests {
         answerCorrectly(player);
         answerCorrectly(player);
 
-        ApiDtos.GameState prepared = game.playBonus(player.getId(), 1);
+        ApiDtos.GameState prepared = bonus.play(player.getId(), 1);
         long fishId = prepared.question().id();
 
         assertEquals(GameType.FISH_BONUS, prepared.question().gameType());
@@ -172,10 +174,10 @@ class ReadyStepTests {
         assertEquals(5, resumed.heartsRemaining());
         assertEquals(fishId, resumed.question().id());
 
-        assertEquals(fishId, game.playBonus(player.getId(), 1).question().id());
+        assertEquals(fishId, bonus.play(player.getId(), 1).question().id());
         verify(fish, times(1)).fetch();
 
-        ApiDtos.GameState skipped = game.skipBonus(player.getId(), 1);
+        ApiDtos.GameState skipped = bonus.skip(player.getId(), 1);
         assertNull(skipped.question());
         assertEquals(BonusStatus.DONE, skipped.bonusStatus());
         assertEquals(RoundStatus.ABANDONED, rounds.findById(fishId).orElseThrow().getStatus());

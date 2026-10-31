@@ -15,6 +15,7 @@ import com.uob.mapandcatch.enums.RoundStatus;
 import com.uob.mapandcatch.repository.GameRoundRepository;
 import com.uob.mapandcatch.repository.PlayerRepository;
 import com.uob.mapandcatch.service.AuthService;
+import com.uob.mapandcatch.service.BonusService;
 import com.uob.mapandcatch.service.GameService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +48,7 @@ class GameFlowTests {
     @Autowired PlayerRepository players;
     @Autowired GameRoundRepository rounds;
     @Autowired GameService game;
+    @Autowired BonusService bonus;
     @Autowired AuthService auth;
     @Autowired JwtDecoder decoder;
     @Autowired MockMvc mvc;
@@ -104,11 +106,11 @@ class GameFlowTests {
         game.answerWorld(
                 player.getId(),
                 new ApiDtos.WorldAnswer(state.question().id(), answer(state.question().id()), "right-2"));
-        state = game.playBonus(player.getId(), 1);
+        state = bonus.play(player.getId(), 1);
         assertEquals(4, state.heartsRemaining());
         state = game.ready(player.getId(), state.question().id());
         assertEquals("ACTIVE", state.bonusStatus().name());
-        state = game.leaveBonus(player.getId(), 1);
+        state = bonus.leave(player.getId(), 1);
         assertEquals(2, state.heartsRemaining());
         assertEquals("DONE", state.bonusStatus().name());
         state = game.start(player.getId(), 1);

@@ -2,6 +2,7 @@ package com.uob.mapandcatch.controller;
 
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.security.CurrentPlayer;
+import com.uob.mapandcatch.service.BonusService;
 import com.uob.mapandcatch.service.GameService;
 
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class GameController {
     private final GameService game;
+    private final BonusService bonus;
     private final CurrentPlayer currentPlayer;
 
     @PostMapping("/answer")
@@ -29,21 +31,21 @@ public class GameController {
 
     @PostMapping("/bonus/{levelNo}/play")
     public ApiDtos.GameState playBonus(@PathVariable int levelNo) {
-        return game.playBonus(currentPlayer.id(), levelNo);
+        return bonus.play(currentPlayer.id(), levelNo);
     }
 
     @PostMapping("/bonus/{levelNo}/skip")
     public ApiDtos.GameState skipBonus(@PathVariable int levelNo) {
-        return game.skipBonus(currentPlayer.id(), levelNo);
+        return bonus.skip(currentPlayer.id(), levelNo);
     }
 
     @PostMapping("/bonus/{levelNo}/leave")
     public ApiDtos.GameState leaveBonus(@PathVariable int levelNo) {
-        return game.leaveBonus(currentPlayer.id(), levelNo);
+        return bonus.leave(currentPlayer.id(), levelNo);
     }
 
     @PostMapping("/bonus/answer")
     public ApiDtos.AnswerResult answerBonus(@Valid @RequestBody ApiDtos.FishAnswer input) {
-        return game.answerFish(currentPlayer.id(), input);
+        return bonus.answer(currentPlayer.id(), input);
     }
 }
