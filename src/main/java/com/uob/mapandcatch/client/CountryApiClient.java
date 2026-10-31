@@ -60,12 +60,12 @@ public class CountryApiClient {
     private Instant cachedAt = Instant.EPOCH;
 
     public boolean isPractice() {
-        return properties.mode() == CountryApiProperties.Mode.PRACTICE;
+        return properties.mode() == CountryApiProperties.Mode.LOCAL;
     }
 
     public synchronized List<Country> countries() {
         if (isPractice()) {
-            log.debug("Country API: practice mode, using {} built-in countries", PRACTICE.size());
+            log.debug("Country API: local mode, using {} built-in countries", PRACTICE.size());
             return PRACTICE;
         }
 

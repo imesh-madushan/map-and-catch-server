@@ -1,5 +1,7 @@
 package com.uob.mapandcatch.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
@@ -13,6 +15,7 @@ import java.sql.Statement;
 
 /** Creates the local PostgreSQL database before Flyway creates its tables. */
 public final class DatabaseBootstrapInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+    private static final Logger log = LoggerFactory.getLogger(DatabaseBootstrapInitializer.class);
     private static final String URL_PREFIX = "jdbc:postgresql://";
 
     @Override
@@ -29,6 +32,10 @@ public final class DatabaseBootstrapInitializer implements ApplicationContextIni
 
         String username = environment.getRequiredProperty("spring.datasource.username");
         String password = environment.getRequiredProperty("spring.datasource.password");
+
+        if (environment.getProperty("mapandcatch.local.reset", Boolean.class, false)) {
+            resetLocalDatabase(environment.getProperty("mapandcatch.environment", ""), parseTarget(targetUrl), username, password);
+        }
 
         try (Connection ignored = DriverManager.getConnection(targetUrl, username, password)) {
             return;
@@ -61,6 +68,23 @@ public final class DatabaseBootstrapInitializer implements ApplicationContextIni
             throw new IllegalStateException(
                     "Cannot create database '" + target.name() + "'. The PostgreSQL account needs CREATEDB permission.",
                     error);
+        }
+    }
+
+    /** Drops the local database so it is created empty again. Only ever touches a database named *_local in local mode. */
+    private static void resetLocalDatabase(String mode, TargetDatabase target, String username, String password) {
+        if (!"local".equalsIgnoreCase(mode) || !target.name().endsWith("_local")) {
+            log.warn("LOCAL_RESET is ignored because the server is not running in local mode.");
+            return;
+        }
+
+        try (Connection connection = DriverManager.getConnection(target.maintenanceUrl(), username, password);
+                Statement statement = connection.createStatement()) {
+            statement.execute("DROP DATABASE IF EXISTS \"" + target.name() + "\" WITH (FORCE)");
+            log.warn("LOCAL_RESET: dropped database '{}'. It is created empty again now. Remove LOCAL_RESET before the next start.", target.name());
+        }
+        catch (SQLException error) {
+            throw new IllegalStateException("Cannot reset the local database '" + target.name() + "'.", error);
         }
     }
 

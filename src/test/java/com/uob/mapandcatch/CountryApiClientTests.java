@@ -17,7 +17,7 @@ import java.util.List;
 class CountryApiClientTests {
     @Test
     void practiceModeServesPlaceholderCountriesWithoutAnApiKey() {
-        CountryApiClient client = client(CountryApiProperties.Mode.PRACTICE, "");
+        CountryApiClient client = client(CountryApiProperties.Mode.LOCAL, "");
 
         List<CountryApiClient.Country> countries = client.countries();
 
@@ -30,7 +30,7 @@ class CountryApiClientTests {
 
     @Test
     void liveModeStillNeedsTheApiKey() {
-        CountryApiClient client = client(CountryApiProperties.Mode.LIVE, "");
+        CountryApiClient client = client(CountryApiProperties.Mode.PRODUCTION, "");
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class, client::countries);
 
