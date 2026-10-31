@@ -72,6 +72,8 @@ class LeaderboardTests {
         List<ApiDtos.LeaderboardEntry> overall = leaderboard.list(null);
         assertEquals(2, overall.size());
         assertEquals("Anna", overall.get(0).displayName());
+        assertEquals(1, overall.get(0).rank());
+        assertEquals(2, overall.get(1).rank());
         assertEquals(150, overall.get(0).points());
         assertEquals(0, overall.get(0).levelNo());
         assertEquals("Ben", overall.get(1).displayName());
@@ -86,11 +88,33 @@ class LeaderboardTests {
         assertEquals(0, leaderboard.list(2).size());
     }
 
+    @Test
+    void equalPointsAreBrokenByTimeThenMistakesAndFullTiesShareARank() {
+        startLevelOne("anna", "Anna", 300, 0, 400, 2);
+        startLevelOne("ben", "Ben", 300, 0, 350, 5);
+        startLevelOne("cara", "Cara", 300, 0, 350, 1);
+        startLevelOne("dana", "Dana", 300, 0, 350, 1);
+        startLevelOne("eli", "Eli", 200, 0, 10, 0);
+
+        List<ApiDtos.LeaderboardEntry> overall = leaderboard.list(null);
+
+        assertEquals(List.of("Cara", "Dana", "Ben", "Anna", "Eli"),
+                overall.stream().map(ApiDtos.LeaderboardEntry::displayName).toList());
+        assertEquals(List.of(1, 1, 3, 4, 5),
+                overall.stream().map(ApiDtos.LeaderboardEntry::rank).toList());
+        assertEquals(350, overall.get(0).totalTimeSec());
+        assertEquals(1, overall.get(0).mistakes());
+    }
+
     private Player startLevelOne(String username, String displayName, int points, int bonus) {
+        return startLevelOne(username, displayName, points, bonus, 0, 0);
+    }
+
+    private Player startLevelOne(String username, String displayName, int points, int bonus, int seconds, int mistakes) {
         Player player = players.save(new Player(username, displayName, "not-used-here"));
         game.start(player.getId(), 1);
-        jdbc.update("UPDATE player_level SET points = ?, bonus_points = ? WHERE player_id = ?",
-                points, bonus, player.getId());
+        jdbc.update("UPDATE player_level SET points = ?, bonus_points = ?, total_time_sec = ?, mistakes = ? WHERE player_id = ?",
+                points, bonus, seconds, mistakes, player.getId());
         return player;
     }
 }

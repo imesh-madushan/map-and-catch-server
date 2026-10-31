@@ -23,13 +23,15 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | POST | `/game/bonus/{levelNo}/skip` | Skip pending bonus |
 | POST | `/game/bonus/{levelNo}/leave` | Leave the active bonus on purpose and lose two hearts |
 | POST | `/game/bonus/answer` | `roundId`, `fish`, `chest`, `requestId` |
-| GET | `/leaderboard?level=1` | Overall or numbered-level ranking |
+| GET | `/leaderboard?level=1` | Overall or numbered-level ranking with `rank`, `points`, `totalTimeSec` and `mistakes` |
 
 A new question is first returned as `PREPARED`: only `imageUrl` is sent, `prompt` and `options` are empty and there is no timer. The browser preloads the image, enables a Ready button, and calls `/game/rounds/{roundId}/ready`. The server then sets `shownAt` and `deadlineAt` and returns the full question. Calling Ready again keeps the same deadline. A prepared round costs no hearts, is returned again on resume, and is released after five minutes without Ready.
 
 Every answer needs a `requestId` (any unique text up to 64 characters, for example a UUID). Create a new one for each click or guess and reuse the same one only when you resend a request after a network failure. The server saves it with the guess; a repeated `requestId` returns the saved result without charging a heart or awarding points again, even after the round has closed.
 
 The browser displays `deadlineAt` but the server decides whether an answer was timely. A correct World answer closes the round. A wrong answer costs one heart and keeps the same round open. Call `/levels/{number}/start` after a closed round to receive the next question. A pending Fish offer has no question until the player chooses. A refresh or reopened page never costs hearts: calling `start` returns the same running round with the same `deadlineAt`, and the timer keeps running while the page was away. This is the same for World and Fish rounds. A Fish bonus costs two hearts only when the player presses Leave, answers wrongly, or returns after the deadline (one loss, settled once); leaving before Ready costs nothing.
+
+The leaderboard orders players by more points, then less total playing time, then fewer mistakes. Players equal on all three share the same `rank` (1, 1, 3) and are listed alphabetically. RESET and practice attempts are never counted.
 
 Practice mode is for API testing only. Set `COUNTRIES_MODE=practice` in `.env` to use 20 built-in countries with placeholder flag images instead of the country API. Attempts started in practice mode are marked `practice: true` in the game state and are left out of every leaderboard. Practice progress is saved in the same database, so use a separate database for testing.
 

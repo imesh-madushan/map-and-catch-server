@@ -22,21 +22,21 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> 
 
     @Query("""
             select new com.uob.mapandcatch.dto.ApiDtos$LeaderboardEntry(
-                    p.id, p.displayName, sum(a.points + a.bonusPoints), 0)
+                    0, p.id, p.displayName, sum(a.points + a.bonusPoints), sum(a.totalTimeSec), sum(a.mistakes), 0)
             from PlayerLevel a join a.player p
             where a.status in :statuses and a.practice = false
             group by p.id, p.displayName
-            order by sum(a.points + a.bonusPoints) desc, p.displayName, p.id
+            order by sum(a.points + a.bonusPoints) desc, sum(a.totalTimeSec), sum(a.mistakes), p.displayName, p.id
             """)
     List<ApiDtos.LeaderboardEntry> overallLeaderboard(@Param("statuses") Collection<AttemptStatus> statuses);
 
     @Query("""
             select new com.uob.mapandcatch.dto.ApiDtos$LeaderboardEntry(
-                    p.id, p.displayName, sum(a.points + a.bonusPoints), a.levelNo)
+                    0, p.id, p.displayName, sum(a.points + a.bonusPoints), sum(a.totalTimeSec), sum(a.mistakes), a.levelNo)
             from PlayerLevel a join a.player p
             where a.status in :statuses and a.practice = false and a.levelNo = :levelNo
             group by p.id, p.displayName, a.levelNo
-            order by sum(a.points + a.bonusPoints) desc, p.displayName, p.id
+            order by sum(a.points + a.bonusPoints) desc, sum(a.totalTimeSec), sum(a.mistakes), p.displayName, p.id
             """)
     List<ApiDtos.LeaderboardEntry> levelLeaderboard(@Param("statuses") Collection<AttemptStatus> statuses, @Param("levelNo") int levelNo);
 
