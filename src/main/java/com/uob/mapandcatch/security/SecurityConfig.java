@@ -25,6 +25,8 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -46,17 +48,37 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, RateLimitProperties limits, ObjectMapper json) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, RateLimitProperties limits, ObjectMapper json, BearerTokenResolver bearerTokens) throws Exception {
         return http.cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/health").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
+                .oauth2ResourceServer(oauth -> oauth.bearerTokenResolver(bearerTokens).jwt(Customizer.withDefaults()))
                 .addFilterAfter(new RateLimitFilter(limits, json), BearerTokenAuthenticationFilter.class)
                 .build();
+    }
+
+    /**
+     * The token comes from the Authorization header, or else from the cookie. The sign in and sign out calls ignore the
+     * cookie, so an old cookie never blocks signing in again.
+     */
+    @Bean
+    BearerTokenResolver bearerTokenResolver(SessionCookie cookie) {
+        DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
+
+        return request -> {
+            String fromHeader = header.resolve(request);
+
+            if (fromHeader != null || request.getRequestURI().startsWith("/auth/")) {
+                return fromHeader;
+            }
+
+            return cookie.read(request);
+        };
     }
 
     @Bean
@@ -116,6 +138,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(CorsProperties cors) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(cors.allowedOrigins());
+        config.setAllowCredentials(true);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Demo-IP"));
 

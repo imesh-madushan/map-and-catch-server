@@ -106,7 +106,7 @@ public class AuthService {
     private ApiDtos.Token token(Player player, Origin origin) {
         String sessionId = UUID.randomUUID().toString();
         Instant now = Instant.now();
-        sessions.start(sessionId, player, origin.ip(), DeviceLabel.of(origin.userAgent()), now.plusSeconds(JwtService.LIFETIME_SECONDS));
+        sessions.start(sessionId, player, origin.ip(), DeviceLabel.of(origin.userAgent()), now.plus(tokens.lifetime()));
         return new ApiDtos.Token(tokens.issue(player, sessionId, now), player.getId(), player.getUsername(), player.getDisplayName());
     }
 }

@@ -141,7 +141,7 @@ class LoginHistoryTests {
     }
 
     private String login(String username, String ip) throws Exception {
-        String body = mvc.perform(post("/auth/login")
+        return AuthCookie.token(mvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"password\":\"password123\"}")
                         .header("User-Agent", CHROME)
@@ -150,8 +150,7 @@ class LoginHistoryTests {
                             return request;
                         }))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.token");
+                .andReturn().getResponse());
     }
 
     private long playerId(String token) {

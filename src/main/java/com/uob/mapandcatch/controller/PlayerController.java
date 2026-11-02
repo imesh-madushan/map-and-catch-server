@@ -2,6 +2,7 @@ package com.uob.mapandcatch.controller;
 
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.security.CurrentPlayer;
+import com.uob.mapandcatch.security.SessionCookie;
 import com.uob.mapandcatch.service.AuthService;
 import com.uob.mapandcatch.service.LoginHistoryService;
 
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +23,7 @@ public class PlayerController {
     private final AuthService auth;
     private final CurrentPlayer currentPlayer;
     private final LoginHistoryService logins;
+    private final SessionCookie cookie;
 
     @GetMapping
     public ApiDtos.Profile get() {
@@ -41,6 +44,7 @@ public class PlayerController {
     @PutMapping("/password")
     public ResponseEntity<Void> password(@Valid @RequestBody ApiDtos.PasswordUpdate input) {
         auth.changePassword(auth.player(currentPlayer.id()), currentPlayer.sessionId(), input);
-        return ResponseEntity.noContent().build();
+        // Every session ended, this one too, so the browser forgets the cookie.
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.clear().toString()).build();
     }
 }

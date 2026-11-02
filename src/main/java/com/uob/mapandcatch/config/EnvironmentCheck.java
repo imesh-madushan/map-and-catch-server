@@ -18,11 +18,17 @@ public class EnvironmentCheck {
     private final EnvironmentProperties environment;
     private final CountryApiProperties countries;
     private final CorsProperties cors;
+    private final CookieProperties cookie;
 
     @PostConstruct
     void check() {
         if (countries.apiKey() == null || countries.apiKey().isBlank()) {
             throw new IllegalStateException("COUNTRIES_API_KEY must be set in .env");
+        }
+
+        // Browsers drop a SameSite=None cookie unless it is also Secure.
+        if ("None".equals(cookie.sameSite()) && !cookie.secure()) {
+            throw new IllegalStateException("COOKIE_SAME_SITE=None needs COOKIE_SECURE=true");
         }
 
         if (!environment.isLocal()) {

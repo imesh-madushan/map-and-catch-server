@@ -8,12 +8,15 @@ The single Maven project uses `controller`, `dto`, `entity`, `enums`, `repositor
 
 ## Authenticated requests
 
-Send `Authorization: Bearer <token>` after registration or login. The token expires after 24 hours.
+Registration and login answer with `playerId`, `username` and `displayName`. The token is **never** in the body: it arrives only as the httpOnly cookie `mc_session` (`Set-Cookie`), so scripts on a web page cannot read it. A browser app sends the cookie by itself (use `credentials: 'include'`). Other clients, such as Postman, tests or a phone app, read the token from the `Set-Cookie` header and send it as `Authorization: Bearer <token>`. If both are sent, the header wins. A sign in lasts `SESSION_LIFETIME_DAYS` (7) days, for the token, the session and the cookie alike.
+
+The cookie is `HttpOnly`, `Path=/`, and `Secure` and `SameSite` follow `COOKIE_SECURE` and `COOKIE_SAME_SITE`. Use `Lax` when the web app and the API share one site, for example `app.example.com` and `api.example.com`. `None` is only for different sites and needs `COOKIE_SECURE=true`. The API allows credentials only for the origins in `CORS_ALLOWED_ORIGINS`, and a browser request from any other origin is refused (403), which also stops other sites from using the cookie.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/auth/register` | `username`, `displayName`, `password` |
 | POST | `/auth/login` | `username`, `password` |
+| POST | `/auth/logout` | Ends this session on the server and clears the cookie. Always answers 204, even when there is nothing to end, so a stale cookie can always be cleared |
 | GET, PUT | `/me` | Read or change display name |
 | PUT | `/me/password` | `currentPassword`, `newPassword` (8 to 72 characters); ends all older sessions |
 | GET | `/me/logins` | The latest 10 sign ins, newest first: `ip`, `location` (such as "New York, United States"), `countryCode`, `latitude`, `longitude`, `device` and `at` |

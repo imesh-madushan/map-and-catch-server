@@ -16,7 +16,15 @@ public final class ApiDtos {
 
     public record Login(@NotBlank String username, @NotBlank @Size(max = 72) String password) {}
 
+    // What the service hands to the controller. The token only travels in the cookie, never in a response body.
     public record Token(String token, long playerId, String username, String displayName) {}
+
+    // The body of a login or register answer.
+    public record Identity(long playerId, String username, String displayName) {
+        public static Identity of(Token token) {
+            return new Identity(token.playerId(), token.username(), token.displayName());
+        }
+    }
 
     public record Profile(long id, String username, String displayName, Instant createdAt) {}
 

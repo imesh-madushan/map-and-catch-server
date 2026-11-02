@@ -27,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.event.ApplicationEvents;
@@ -67,26 +68,27 @@ class SessionTests {
 
     private Signed register() throws Exception {
         String username = "sess-" + UUID.randomUUID().toString().substring(0, 8);
-        String body = mvc.perform(post("/auth/register")
+        MockHttpServletResponse response = mvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"displayName\":\"Sess\",\"password\":\"password123\"}"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return signed(username, body);
+                .andReturn().getResponse();
+        return signed(username, response);
     }
 
     private Signed login(String username) throws Exception {
-        String body = mvc.perform(post("/auth/login")
+        MockHttpServletResponse response = mvc.perform(post("/auth/login")
                         .header("User-Agent", CHROME)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"password\":\"password123\"}"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return signed(username, body);
+                .andReturn().getResponse();
+        return signed(username, response);
     }
 
-    private Signed signed(String username, String body) {
-        String token = JsonPath.read(body, "$.token");
+    private Signed signed(String username, MockHttpServletResponse response) throws Exception {
+        String body = response.getContentAsString();
+        String token = AuthCookie.token(response);
         Number id = JsonPath.read(body, "$.playerId");
         String sessionId = sessionIdOf(token);
         return new Signed(username, token, sessionId, id.longValue());

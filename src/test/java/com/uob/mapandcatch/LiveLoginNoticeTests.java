@@ -87,8 +87,8 @@ class LiveLoginNoticeTests {
         assertNotNull(phone.waitFor(line -> line.startsWith("event:ready"), 5000), "the stream opens");
 
         // The same player signs in on another device.
-        String body = post("/auth/login", "{\"username\":\"" + account.username + "\",\"password\":\"password123\"}", null);
-        assertNotNull(JsonPath.read(body, "$.token"));
+        HttpResponse<String> login = exchange("POST", "/auth/login", "{\"username\":\"" + account.username + "\",\"password\":\"password123\"}", null);
+        assertNotNull(AuthCookie.token(login));
 
         assertNotNull(phone.waitFor(line -> line.startsWith("event:login"), 5000), "a login event arrives");
         String data = phone.waitFor(line -> line.startsWith("data:"), 5000);
@@ -152,12 +152,13 @@ class LiveLoginNoticeTests {
 
     private Account newAccount() throws Exception {
         String username = "live-" + UUID.randomUUID().toString().substring(0, 8);
-        String body = post(
+        HttpResponse<String> response = exchange(
+                "POST",
                 "/auth/register",
                 "{\"username\":\"" + username + "\",\"displayName\":\"Live Tester\",\"password\":\"password123\"}",
                 null);
-        Number id = JsonPath.read(body, "$.playerId");
-        return new Account(username, id.longValue(), JsonPath.read(body, "$.token"));
+        Number id = JsonPath.read(response.body(), "$.playerId");
+        return new Account(username, id.longValue(), AuthCookie.token(response));
     }
 
     private OpenStream open(String token) {
@@ -192,6 +193,10 @@ class LiveLoginNoticeTests {
     }
 
     private String send(String method, String path, String body, String token) throws Exception {
+        return exchange(method, path, body, token).body();
+    }
+
+    private HttpResponse<String> exchange(String method, String path, String body, String token) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json")
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36")
@@ -203,6 +208,6 @@ class LiveLoginNoticeTests {
 
         HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         assertTrue(response.statusCode() < 300, method + " " + path + " answered " + response.statusCode() + " " + response.body());
-        return response.body();
+        return response;
     }
 }
