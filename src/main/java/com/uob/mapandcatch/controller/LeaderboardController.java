@@ -14,6 +14,12 @@ import java.util.List;
 public class LeaderboardController {
     private final LeaderboardService leaderboard;
 
+    // The levels that have a ranking, the highest first.
+    @GetMapping("/leaderboard/levels")
+    public List<Integer> levels() {
+        return leaderboard.levelsWithScores();
+    }
+
     @GetMapping("/leaderboard")
     public List<ApiDtos.LeaderboardEntry> list(@RequestParam(required = false) Integer level) {
         return leaderboard.list(level);

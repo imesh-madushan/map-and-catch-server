@@ -6,8 +6,10 @@ import com.uob.mapandcatch.repository.PlayerLevelRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +21,21 @@ public class LeaderboardService {
 
     private final PlayerLevelRepository attempts;
 
+    static final int HIGHEST_LEVEL = 1000;
+
+    /** The levels that have scores, the highest first. */
+    @Transactional(readOnly = true)
+    public List<Integer> levelsWithScores() {
+        return attempts.levelsWithScores(COUNTED);
+    }
+
+    /** No level means the overall ranking, where levelNo is the highest level each player reached. */
     @Transactional(readOnly = true)
     public List<ApiDtos.LeaderboardEntry> list(Integer levelNo) {
+        if (levelNo != null && (levelNo < 1 || levelNo > HIGHEST_LEVEL)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Level must be a whole number from 1 to " + HIGHEST_LEVEL);
+        }
+
         List<ApiDtos.LeaderboardEntry> rows = levelNo == null
                 ? attempts.overallLeaderboard(COUNTED)
                 : attempts.levelLeaderboard(COUNTED, levelNo);

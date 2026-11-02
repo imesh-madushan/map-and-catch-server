@@ -22,7 +22,7 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> 
 
     @Query("""
             select new com.uob.mapandcatch.dto.ApiDtos$LeaderboardEntry(
-                    0, p.id, p.displayName, sum(a.points + a.bonusPoints), sum(a.totalTimeSec), sum(a.mistakes), 0)
+                    0, p.id, p.displayName, sum(a.points + a.bonusPoints), sum(a.totalTimeSec), sum(a.mistakes), max(a.levelNo))
             from PlayerLevel a join a.player p
             where a.status in :statuses and a.practice = false
             group by p.id, p.displayName
@@ -39,6 +39,9 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, Long> 
             order by sum(a.points + a.bonusPoints) desc, sum(a.totalTimeSec), sum(a.mistakes), p.displayName, p.id
             """)
     List<ApiDtos.LeaderboardEntry> levelLeaderboard(@Param("statuses") Collection<AttemptStatus> statuses, @Param("levelNo") int levelNo);
+
+    @Query("select distinct a.levelNo from PlayerLevel a where a.status in :statuses and a.practice = false order by a.levelNo desc")
+    List<Integer> levelsWithScores(@Param("statuses") Collection<AttemptStatus> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PlayerLevel> findWithLockByPlayer_IdAndLevelNoAndStatusIn(Long playerId, int levelNo, Collection<AttemptStatus> statuses);

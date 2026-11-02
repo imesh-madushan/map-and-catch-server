@@ -66,7 +66,7 @@ class LeaderboardTests {
         assertEquals(1, overall.get(0).rank());
         assertEquals(2, overall.get(1).rank());
         assertEquals(150, overall.get(0).points());
-        assertEquals(0, overall.get(0).levelNo());
+        assertEquals(1, overall.get(0).levelNo(), "the overall ranking shows the highest level reached");
         assertEquals("Ben", overall.get(1).displayName());
         assertEquals(120, overall.get(1).points());
 
@@ -95,6 +95,27 @@ class LeaderboardTests {
                 overall.stream().map(ApiDtos.LeaderboardEntry::rank).toList());
         assertEquals(350, overall.get(0).totalTimeSec());
         assertEquals(1, overall.get(0).mistakes());
+    }
+
+    @Test
+    void overallShowsTheHighestLevelReachedAndTheLevelListRunsFromHighToLow() {
+        Player anna = startLevelOne("anna", "Anna", 100, 0);
+        jdbc.update("UPDATE player_level SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE player_id = ?", anna.getId());
+        game.start(anna.getId(), 2);
+        startLevelOne("ben", "Ben", 50, 0);
+
+        List<ApiDtos.LeaderboardEntry> overall = leaderboard.list(null);
+
+        assertEquals(2, overall.stream().filter(entry -> entry.playerId() == anna.getId()).findFirst().orElseThrow().levelNo());
+        assertEquals(1, overall.stream().filter(entry -> entry.displayName().equals("Ben")).findFirst().orElseThrow().levelNo());
+        assertEquals(List.of(2, 1), leaderboard.levelsWithScores());
+    }
+
+    @Test
+    void aLevelOutsideTheRangeIsRefused() {
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> leaderboard.list(0));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> leaderboard.list(1001));
+        assertEquals(0, leaderboard.list(999).size());
     }
 
     private Player startLevelOne(String username, String displayName, int points, int bonus) {
