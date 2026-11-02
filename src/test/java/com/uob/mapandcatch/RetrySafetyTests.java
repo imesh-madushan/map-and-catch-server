@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryApiClient;
-import com.uob.mapandcatch.client.FishApiClient;
+import com.uob.mapandcatch.client.CountryProvider;
+import com.uob.mapandcatch.client.FishProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.GameRound;
 import com.uob.mapandcatch.entity.Player;
@@ -38,17 +38,17 @@ class RetrySafetyTests {
     @Autowired GameService game;
     @Autowired BonusService bonus;
 
-    @MockitoBean CountryApiClient countries;
-    @MockitoBean FishApiClient fish;
+    @MockitoBean CountryProvider countries;
+    @MockitoBean FishProvider fish;
 
     @BeforeEach
     void seed() {
         when(countries.countries()).thenReturn(List.of(
-                new CountryApiClient.Country("Germany", "Berlin", "https://example.test/de.png"),
-                new CountryApiClient.Country("France", "Paris", "https://example.test/fr.png"),
-                new CountryApiClient.Country("Japan", "Tokyo", "https://example.test/jp.png"),
-                new CountryApiClient.Country("Canada", "Ottawa", "https://example.test/ca.png")));
-        when(fish.fetch()).thenReturn(new FishApiClient.FishQuestion("https://example.test/fish.png", 2, 3));
+                new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png"),
+                new CountryProvider.Country("France", "Paris", "https://example.test/fr.png"),
+                new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png"),
+                new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png")));
+        when(fish.fetch()).thenReturn(new FishProvider.FishQuestion("https://example.test/fish.png", 2, 3));
     }
 
     @Test

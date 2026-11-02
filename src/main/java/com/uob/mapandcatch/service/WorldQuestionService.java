@@ -1,7 +1,7 @@
 package com.uob.mapandcatch.service;
 
-import com.uob.mapandcatch.client.CountryApiClient;
-import com.uob.mapandcatch.client.CountryApiClient.Country;
+import com.uob.mapandcatch.client.CountryProvider;
+import com.uob.mapandcatch.client.CountryProvider.Country;
 import com.uob.mapandcatch.enums.GameType;
 import com.uob.mapandcatch.enums.QuestionType;
 
@@ -36,7 +36,7 @@ public class WorldQuestionService {
             QuestionType.REGION_OF_COUNTRY,
             QuestionType.CURRENCY_OF_COUNTRY);
 
-    private final CountryApiClient countries;
+    private final CountryProvider countries;
     private final ObjectMapper json;
 
     public boolean isPractice() {

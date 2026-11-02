@@ -21,13 +21,12 @@ import java.time.Duration;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class FishApiClient {
-    public record FishQuestion(String imageUrl, int fish, int chest) {}
-
+public class FishApiClient implements FishProvider {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper json;
     private final FishApiProperties properties;
 
+    @Override
     public FishQuestion fetch() {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(properties.baseUrl() + "?out=json&base64=no"))

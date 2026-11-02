@@ -25,14 +25,7 @@ import java.util.List;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class CountryApiClient {
-    /** The region and currency are empty when the country has no clear value for them. */
-    public record Country(String name, String capital, String flagUrl, String region, String currency) {
-        public Country(String name, String capital, String flagUrl) {
-            this(name, capital, flagUrl, "", "");
-        }
-    }
-
+public class CountryApiClient implements CountryProvider {
     private static final int PAGE_SIZE = 100;
     private static final int[] OFFSETS = {0, 100, 200};
 
@@ -44,10 +37,12 @@ public class CountryApiClient {
     private List<Country> cache = List.of();
     private Instant cachedAt = Instant.EPOCH;
 
+    @Override
     public boolean isPractice() {
         return environment.isLocal();
     }
 
+    @Override
     public synchronized List<Country> countries() {
         if (!cache.isEmpty() && cachedAt.isAfter(Instant.now().minus(Duration.ofDays(1)))) {
             log.debug("Country API: using {} cached countries", cache.size());

@@ -3,8 +3,8 @@ package com.uob.mapandcatch;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryApiClient;
-import com.uob.mapandcatch.client.FishApiClient;
+import com.uob.mapandcatch.client.CountryProvider;
+import com.uob.mapandcatch.client.FishProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.Player;
 import com.uob.mapandcatch.repository.PlayerRepository;
@@ -28,17 +28,17 @@ class LeaderboardTests {
     @Autowired GameService game;
     @Autowired LeaderboardService leaderboard;
 
-    @MockitoBean CountryApiClient countries;
-    @MockitoBean FishApiClient fish;
+    @MockitoBean CountryProvider countries;
+    @MockitoBean FishProvider fish;
 
     @BeforeEach
     void seed() {
         clean();
         when(countries.countries()).thenReturn(List.of(
-                new CountryApiClient.Country("Germany", "Berlin", "https://example.test/de.png"),
-                new CountryApiClient.Country("France", "Paris", "https://example.test/fr.png"),
-                new CountryApiClient.Country("Japan", "Tokyo", "https://example.test/jp.png"),
-                new CountryApiClient.Country("Canada", "Ottawa", "https://example.test/ca.png")));
+                new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png"),
+                new CountryProvider.Country("France", "Paris", "https://example.test/fr.png"),
+                new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png"),
+                new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png")));
     }
 
     @AfterEach
@@ -47,6 +47,7 @@ class LeaderboardTests {
         jdbc.update("DELETE FROM game_round");
         jdbc.update("DELETE FROM player_level");
         jdbc.update("DELETE FROM login_history");
+        jdbc.update("DELETE FROM player_session");
         jdbc.update("DELETE FROM player");
     }
 

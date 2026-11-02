@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryApiClient;
-import com.uob.mapandcatch.client.FishApiClient;
+import com.uob.mapandcatch.client.CountryProvider;
+import com.uob.mapandcatch.client.FishProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.GameRound;
 import com.uob.mapandcatch.entity.Player;
@@ -35,16 +35,16 @@ class CountryQuestionCleanupTests {
     @Autowired GameService game;
     @Autowired CountryQuestionCleanup cleanup;
 
-    @MockitoBean CountryApiClient countries;
-    @MockitoBean FishApiClient fish;
+    @MockitoBean CountryProvider countries;
+    @MockitoBean FishProvider fish;
 
     @BeforeEach
     void seed() {
         when(countries.countries()).thenReturn(List.of(
-                new CountryApiClient.Country("Germany", "Berlin", "https://example.test/de.png"),
-                new CountryApiClient.Country("France", "Paris", "https://example.test/fr.png"),
-                new CountryApiClient.Country("Japan", "Tokyo", "https://example.test/jp.png"),
-                new CountryApiClient.Country("Canada", "Ottawa", "https://example.test/ca.png")));
+                new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png"),
+                new CountryProvider.Country("France", "Paris", "https://example.test/fr.png"),
+                new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png"),
+                new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png")));
     }
 
     @Test

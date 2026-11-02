@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryApiClient;
-import com.uob.mapandcatch.client.CountryApiClient.Country;
+import com.uob.mapandcatch.client.CountryProvider;
+import com.uob.mapandcatch.client.CountryProvider.Country;
 import com.uob.mapandcatch.enums.QuestionType;
 import com.uob.mapandcatch.service.PreparedQuestion;
 import com.uob.mapandcatch.service.WorldQuestionService;
@@ -119,7 +119,7 @@ class WorldQuestionTests {
     }
 
     private WorldQuestionService service(List<Country> countries) {
-        CountryApiClient client = mock(CountryApiClient.class);
+        CountryProvider client = mock(CountryProvider.class);
         when(client.countries()).thenReturn(countries);
         return new WorldQuestionService(client, json);
     }

@@ -3,7 +3,7 @@ package com.uob.mapandcatch.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.uob.mapandcatch.client.CountryApiClient.Country;
+import com.uob.mapandcatch.client.CountryProvider.Country;
 import com.uob.mapandcatch.config.CountryApiProperties;
 import com.uob.mapandcatch.config.EnvironmentProperties;
 

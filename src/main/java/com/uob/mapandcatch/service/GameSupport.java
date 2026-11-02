@@ -140,6 +140,15 @@ class GameSupport {
                 round.getGameType() == GameType.WORLD ? options(round) : List.of(),
                 round.getShownAt(),
                 round.getDeadlineAt(),
-                environment.isLocal() && round.getGameType() == GameType.WORLD ? answer(round, "choice") : null);
+                environment.isLocal() ? localAnswer(round) : null);
+    }
+
+    // What a developer needs to answer the question, or nothing outside the local environment.
+    private String localAnswer(GameRound round) {
+        if (round.getGameType() == GameType.WORLD) {
+            return answer(round, "choice");
+        }
+
+        return answer(round, "fish") + " fish, " + answer(round, "chest") + " chest";
     }
 }

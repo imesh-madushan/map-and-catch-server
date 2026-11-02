@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.jayway.jsonpath.JsonPath;
-import com.uob.mapandcatch.client.CountryApiClient;
+import com.uob.mapandcatch.client.CountryProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.service.AuthService;
 
@@ -27,7 +27,7 @@ class AnswerInResponseTests {
     @Autowired MockMvc mvc;
     @Autowired AuthService auth;
 
-    @MockitoBean CountryApiClient countries;
+    @MockitoBean CountryProvider countries;
 
     @BeforeEach
     void countries() {
@@ -50,11 +50,11 @@ class AnswerInResponseTests {
 
 /** Shared sample countries for the answer tests. */
 final class AnswerFlow {
-    static final List<CountryApiClient.Country> COUNTRIES = List.of(
-            new CountryApiClient.Country("Germany", "Berlin", "https://example.test/de.png", "Europe", "Euro"),
-            new CountryApiClient.Country("Japan", "Tokyo", "https://example.test/jp.png", "Asia", "Japanese yen"),
-            new CountryApiClient.Country("Kenya", "Nairobi", "https://example.test/ke.png", "Africa", "Kenyan shilling"),
-            new CountryApiClient.Country("Canada", "Ottawa", "https://example.test/ca.png", "Americas", "Canadian dollar"));
+    static final List<CountryProvider.Country> COUNTRIES = List.of(
+            new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png", "Europe", "Euro"),
+            new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png", "Asia", "Japanese yen"),
+            new CountryProvider.Country("Kenya", "Nairobi", "https://example.test/ke.png", "Africa", "Kenyan shilling"),
+            new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png", "Americas", "Canadian dollar"));
 
     private AnswerFlow() {}
 }
