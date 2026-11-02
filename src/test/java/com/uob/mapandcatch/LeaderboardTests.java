@@ -52,13 +52,11 @@ class LeaderboardTests {
     }
 
     @Test
-    void ranksPlayersByTotalPointsAndSkipsResetAndPracticeAttempts() {
+    void ranksPlayersByTotalPointsAndSkipsResetAttempts() {
         Player anna = startLevelOne("anna", "Anna", 100, 50);
         Player ben = startLevelOne("ben", "Ben", 120, 0);
         Player cara = startLevelOne("cara", "Cara", 999, 0);
-        Player dana = startLevelOne("dana", "Dana", 500, 0);
         jdbc.update("UPDATE player_level SET status = 'RESET', reset_at = CURRENT_TIMESTAMP WHERE player_id = ?", cara.getId());
-        jdbc.update("UPDATE player_level SET practice = TRUE WHERE player_id = ?", dana.getId());
 
         List<ApiDtos.LeaderboardEntry> overall = leaderboard.list(null);
         assertEquals(2, overall.size());

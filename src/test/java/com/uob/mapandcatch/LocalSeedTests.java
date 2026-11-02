@@ -56,4 +56,29 @@ class LocalSeedTests {
         assertEquals("COMPLETED", list.get(1).state());
         assertEquals("UNLOCKED", list.get(2).state());
     }
+
+    @Test
+    void createsRealisticPlayersWhoseScoresAreAllDifferent() {
+        players.findByUsernameIgnoreCase("demo").ifPresent(existing -> {
+            jdbc.update("DELETE FROM player_session WHERE player_id = ?", existing.getId());
+            attempts.deleteAll(attempts.findByPlayer_IdOrderByLevelNoAsc(existing.getId()));
+            players.delete(existing);
+            players.flush();
+        });
+
+        seed.run(null);
+
+        List<String> scores = List.of("amara_silva", "liam_chen", "sofia_rossi", "noah_kim", "priya_nair", "mateo_garcia", "hana_sato", "omar_haddad").stream()
+                .map(name -> {
+                    Player player = players.findByUsernameIgnoreCase(name).orElseThrow();
+                    List<PlayerLevel> done = attempts.findByPlayer_IdOrderByLevelNoAsc(player.getId());
+                    return done.stream().mapToInt(attempt -> attempt.getPoints() + attempt.getBonusPoints()).sum() + "/"
+                            + done.stream().mapToInt(PlayerLevel::getTotalTimeSec).sum() + "/"
+                            + done.stream().mapToInt(PlayerLevel::getMistakes).sum();
+                })
+                .toList();
+
+        assertEquals(8, scores.size());
+        assertEquals(8, scores.stream().distinct().count(), "no two players share points, time and mistakes: " + scores);
+    }
 }

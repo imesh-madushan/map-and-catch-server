@@ -280,7 +280,7 @@ public class GameService {
     }
 
     private PlayerLevel newAttempt(Player player, int levelNo) {
-        return attempts.save(new PlayerLevel(player, levels.settings(levelNo), levelNo, world.isPractice()));
+        return attempts.save(new PlayerLevel(player, levels.settings(levelNo), levelNo));
     }
 
     private PlayerLevel findResettable(long playerId, int levelNo) {

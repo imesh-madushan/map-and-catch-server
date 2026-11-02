@@ -1,7 +1,6 @@
 package com.uob.mapandcatch.client;
 
 import com.uob.mapandcatch.config.CountryApiProperties;
-import com.uob.mapandcatch.config.EnvironmentProperties;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,15 +31,9 @@ public class CountryApiClient implements CountryProvider {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper json;
     private final CountryApiProperties properties;
-    private final EnvironmentProperties environment;
 
     private List<Country> cache = List.of();
     private Instant cachedAt = Instant.EPOCH;
-
-    @Override
-    public boolean isPractice() {
-        return environment.isLocal();
-    }
 
     @Override
     public synchronized List<Country> countries() {

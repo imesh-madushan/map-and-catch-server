@@ -15,6 +15,9 @@ in `flyway_schema_history`.
 | V6 | Add `request_id` to `round_guess` (unique per round) so a repeated answer returns the saved result. |
 | V7 | Add a unique index on `lower(username)` so usernames are case-insensitive. It fails if two existing usernames differ only by case. |
 | V8 | Add `token_version` to `player`; a password change raises it so older tokens stop working. |
+| V9 | Add `login_history`, the latest sign ins of each player with where they came from. |
+| V10 | Add `player_session`, one row per sign in, so a session can be signed out. |
+| V11 | Remove `practice` from `player_level`. Local play counts like any other, it has its own database. |
 
 ## Do not run applied migrations manually
 

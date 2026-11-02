@@ -72,9 +72,6 @@ public class PlayerLevel {
     @Column(name = "bonus_status", nullable = false, length = 10)
     private BonusStatus bonusStatus;
 
-    @Column(name = "practice", nullable = false)
-    private boolean practice;
-
     @Column(name = "started_at", nullable = false, updatable = false)
     private Instant startedAt;
 
@@ -88,7 +85,7 @@ public class PlayerLevel {
     @Column(name = "version", nullable = false)
     private long version;
 
-    public PlayerLevel(Player player, Level level, int levelNo, boolean practice) {
+    public PlayerLevel(Player player, Level level, int levelNo) {
         if (level.getType() == LevelType.BONUS) {
             throw new IllegalArgumentException("A bonus settings row cannot start a level");
         }
@@ -96,7 +93,6 @@ public class PlayerLevel {
         this.player = player;
         this.level = level;
         this.levelNo = levelNo;
-        this.practice = practice;
         this.status = AttemptStatus.IN_PROGRESS;
         this.heartsRemaining = level.getStartingHearts();
         this.bonusStatus = BonusStatus.NONE;

@@ -96,18 +96,6 @@ class ReadyStepTests {
     }
 
     @Test
-    void practiceModeMarksTheAttempt() {
-        Player player = players.save(new Player("practice", "Practice", "not-used-here"));
-
-        assertFalse(game.start(player.getId(), 1).practice());
-        game.reset(player.getId(), 1);
-        game.start(player.getId(), 1);
-
-        when(countries.isPractice()).thenReturn(true);
-        assertTrue(game.reset(player.getId(), 1).practice());
-    }
-
-    @Test
     void answerBeforeReadyIsRejected() {
         Player player = players.save(new Player("early", "Early", "not-used-here"));
         long roundId = game.start(player.getId(), 1).question().id();

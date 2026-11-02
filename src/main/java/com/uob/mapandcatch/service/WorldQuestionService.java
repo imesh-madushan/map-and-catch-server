@@ -39,10 +39,6 @@ public class WorldQuestionService {
     private final CountryProvider countries;
     private final ObjectMapper json;
 
-    public boolean isPractice() {
-        return countries.isPractice();
-    }
-
     public PreparedQuestion prepare(int levelNo, int roundNo) {
         List<Country> pool = new ArrayList<>(countries.countries());
         Collections.shuffle(pool);

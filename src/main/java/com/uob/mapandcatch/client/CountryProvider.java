@@ -12,7 +12,4 @@ public interface CountryProvider {
     }
 
     List<Country> countries();
-
-    /** True in the local environment, where games are kept apart from the real ones. */
-    boolean isPractice();
 }

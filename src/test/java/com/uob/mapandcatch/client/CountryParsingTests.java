@@ -16,8 +16,7 @@ class CountryParsingTests {
     private final ObjectMapper json = JsonMapper.builder().build();
     private final CountryApiClient client = new CountryApiClient(
             json,
-            new CountryApiProperties("https://example.test", "key"),
-            new EnvironmentProperties(EnvironmentProperties.Mode.PRODUCTION));
+            new CountryApiProperties("https://example.test", "key"));
 
     @Test
     void readsTheRegionAndTheOnlyCurrency() {

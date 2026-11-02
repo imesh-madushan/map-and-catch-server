@@ -110,7 +110,6 @@ class GameSupport {
                 attempt.getTotalTimeSec(),
                 attempt.getBonusStatus(),
                 attempt.getCompletedAt(),
-                attempt.isPractice(),
                 question);
     }
 

@@ -64,7 +64,6 @@ public final class ApiDtos {
             int totalTimeSec,
             BonusStatus bonusStatus,
             Instant completedAt,
-            boolean practice,
             Question question) {}
 
     public record WorldAnswer(@NotNull Long roundId, @NotBlank String choice, @NotBlank @Size(max = 64) String requestId) {}
