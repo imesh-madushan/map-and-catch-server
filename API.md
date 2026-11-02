@@ -24,6 +24,7 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | GET | `/levels` | Level settings and the player's progress: `state`, `heartsRemaining`, `correctCount`, `mistakes`, `points` and `totalTimeSec` |
 | POST | `/levels/{number}/start` | Start, resume, or fetch the next World round |
 | POST | `/levels/{number}/reset` | Restart an unfinished level (repeating it before anything is played returns the same fresh attempt) |
+| POST | `/levels/{number}/replay` | Plays a completed level again. Body `{"confirmClear": true}` is required, otherwise 400. The finished attempt becomes RESET, so its points (and Fish bonus points) leave the total and the leaderboard, and a fresh attempt with full hearts starts. Only what the new attempt earns counts. Another level in progress, or a level that is not completed, gives 409. Repeating it before anything is played returns the same fresh attempt |
 | POST | `/game/rounds/{roundId}/ready` | Start the timer for a prepared question and reveal it |
 | POST | `/game/answer` | `roundId`, `choice`, `requestId` |
 | POST | `/game/bonus/{levelNo}/play` | Prepare the Fish bonus image (call `ready` to start it) |

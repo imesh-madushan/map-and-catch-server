@@ -69,6 +69,9 @@ public final class ApiDtos {
 
     public record WorldAnswer(@NotNull Long roundId, @NotBlank String choice, @NotBlank @Size(max = 64) String requestId) {}
 
+    // confirmClear: the player was told that the points of the finished level are cleared.
+    public record Replay(@AssertTrue boolean confirmClear) {}
+
     public record FishAnswer(@NotNull Long roundId, @NotNull @Min(0) Integer fish, @NotNull @Min(0) Integer chest, @NotBlank @Size(max = 64) String requestId) {}
 
     public record AnswerResult(boolean correct, int heartsLost, int pointsEarned, GameState state) {}

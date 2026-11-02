@@ -158,6 +158,35 @@ public class GameService {
         return support.state(newAttempt(player, levelNo));
     }
 
+    /**
+     * Plays a completed level again. The finished attempt becomes RESET, so its points leave the player's total and the
+     * leaderboard, and only what the new attempt earns counts.
+     */
+    @Transactional
+    public ApiDtos.GameState replay(long playerId, int levelNo) {
+        Player player = support.lockedPlayer(playerId);
+        PlayerLevel current = attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)
+                .orElseThrow(() -> GameSupport.conflict("Only a completed level can be played again"));
+
+        if (current.getStatus() == AttemptStatus.IN_PROGRESS) {
+            // A repeated request, the replay already started and nothing was played on it yet.
+            if (rounds.countByPlayerLevel_Id(current.getId()) == 0) {
+                return support.state(current);
+            }
+
+            throw GameSupport.conflict("Only a completed level can be played again");
+        }
+
+        attempts.findByPlayer_IdAndStatus(playerId, AttemptStatus.IN_PROGRESS)
+                .ifPresent(other -> {
+                    throw GameSupport.conflict("Another level is in progress");
+                });
+
+        current.reset(Instant.now());
+        attempts.saveAndFlush(current);
+        return support.state(newAttempt(player, levelNo));
+    }
+
     private Plan planStart(long playerId, int levelNo) {
         Player player = support.lockedPlayer(playerId);
         PlayerLevel attempt = attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)
