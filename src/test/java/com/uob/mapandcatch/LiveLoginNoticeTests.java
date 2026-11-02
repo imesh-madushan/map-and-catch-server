@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
@@ -48,6 +49,7 @@ class LiveLoginNoticeTests {
     @Autowired AuthService auth;
     @Autowired NotificationHub hub;
     @Autowired JwtDecoder decoder;
+    @Autowired JdbcTemplate jdbc;
 
     @MockitoBean GeoLocator geo;
 
@@ -120,10 +122,30 @@ class LiveLoginNoticeTests {
         OpenStream phone = open(account.firstToken);
         assertNotNull(phone.waitFor(line -> line.startsWith("event:ready"), 5000));
 
+        // A password change needs a session that is old enough.
+        jdbc.update("UPDATE player_session SET created_at = created_at - interval '1 hour' WHERE player_id = ?", account.playerId);
         put("/me/password", "{\"currentPassword\":\"password123\",\"newPassword\":\"another-pass-456\"}", account.firstToken);
         hub.heartbeat();
 
         assertTrue(phone.closed.await(5, TimeUnit.SECONDS), "the old session's connection is closed");
+    }
+
+    @Test
+    void signingASessionOutTellsItAndClosesItsConnection() throws Exception {
+        Account account = newAccount();
+        String secondToken = auth.login(new ApiDtos.Login(account.username, "password123")).token();
+        String secondSession = decoder.decode(secondToken).getId();
+        OpenStream stolen = open(secondToken);
+        OpenStream mine = open(account.firstToken);
+        assertNotNull(stolen.waitFor(line -> line.startsWith("event:ready"), 5000));
+        assertNotNull(mine.waitFor(line -> line.startsWith("event:ready"), 5000));
+
+        // The first session is older, so it may sign the newer one out at once.
+        send("DELETE", "/me/sessions/" + secondSession, "", account.firstToken);
+
+        assertNotNull(stolen.waitFor(line -> line.startsWith("event:signed-out"), 5000), "the signed out page is told");
+        assertTrue(stolen.closed.await(5, TimeUnit.SECONDS), "its connection is closed");
+        assertNull(mine.waitFor(line -> line.startsWith("event:signed-out"), 1000), "the other session is left alone");
     }
 
     private record Account(String username, long playerId, String firstToken) {}

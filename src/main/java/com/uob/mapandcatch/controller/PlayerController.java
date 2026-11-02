@@ -40,7 +40,7 @@ public class PlayerController {
 
     @PutMapping("/password")
     public ResponseEntity<Void> password(@Valid @RequestBody ApiDtos.PasswordUpdate input) {
-        auth.changePassword(auth.player(currentPlayer.id()), input);
+        auth.changePassword(auth.player(currentPlayer.id()), currentPlayer.sessionId(), input);
         return ResponseEntity.noContent().build();
     }
 }

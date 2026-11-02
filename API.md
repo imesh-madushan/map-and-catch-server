@@ -18,6 +18,9 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | PUT | `/me/password` | `currentPassword`, `newPassword` (8 to 72 characters); ends all older sessions |
 | GET | `/me/logins` | The latest 10 sign ins, newest first: `ip`, `location` (such as "New York, United States"), `countryCode`, `latitude`, `longitude`, `device` and `at` |
 | GET | `/me/events` | A live stream (Server-Sent Events, `text/event-stream`) of the signed in player. A `ready` event opens it, a `login` event arrives at once when someone else signs in to the account. At most 5 open streams per player, otherwise 429 |
+| GET | `/me/sessions` | Where the account is signed in, newest first: `id`, `current` (true for the caller), `device`, `location`, `ip`, `startedAt`, `lastSeenAt`, plus `olderAllowedAt`, the time from which this session may sign out older ones |
+| DELETE | `/me/sessions/{id}` | Signs one session out. Its token stops working at once and its stream gets a `signed-out` event. Needs no body for the caller's own session or a newer one. An older one needs `{"password": "..."}` and a session at least `SESSION_COOLING_OFF_MINUTES` old, otherwise 403. Another player's session is 404 |
+| DELETE | `/me/sessions` | Signs out every other session. Body `{"password": "..."}`, and the same age rule as above |
 | GET | `/levels` | Level settings and the player's progress: `state`, `heartsRemaining`, `correctCount`, `mistakes`, `points` and `totalTimeSec` |
 | POST | `/levels/{number}/start` | Start, resume, or fetch the next World round |
 | POST | `/levels/{number}/reset` | Restart an unfinished level (repeating it before anything is played returns the same fresh attempt) |
@@ -40,7 +43,7 @@ The browser origins allowed to call the API are set with `mapandcatch.cors.allow
 
 The server listens on the port set by `PORT` in `.env` (default 8080). Clients use `http://localhost:<PORT>`.
 
-Requests are rate limited. Login and register allow 10 requests per minute per client address, and everything under `/game` and `/levels` allows 120 per minute per player (`mapandcatch.rate-limit.*` in `application.properties`; set `mapandcatch.rate-limit.enabled=false` to turn it off). Over the limit the server answers 429 with code `RATE_LIMITED` and a `Retry-After` header in seconds. Counts are kept in memory and reset when the server restarts; the client address is the direct connection address, so behind a reverse proxy the proxy address is used until forwarded headers are configured.
+Requests are rate limited. Login and register allow 10 requests per minute per client address, everything under `/game` and `/levels` allows 120 per minute per player, and the calls that check the password (`PUT /me/password` and the sign out calls under `/me/sessions`) allow 5 per minute per player (`mapandcatch.rate-limit.*` in `application.properties`; set `mapandcatch.rate-limit.enabled=false` to turn it off). Over the limit the server answers 429 with code `RATE_LIMITED` and a `Retry-After` header in seconds. Counts are kept in memory and reset when the server restarts; the client address is the direct connection address, so behind a reverse proxy the proxy address is used until forwarded headers are configured.
 
 Every successful login is announced inside the server as a `LoginSucceeded` event. Two listeners hear it and run in the background, so a slow location lookup never delays the login: one saves the sign in in `login_history` (the latest 10 per player are kept) with the country and city of the IP address, the other pushes a `login` event to the player's other open streams, except the session that just signed in. The location comes from the IP location service at `GEOIP_API_URL` (`GET {address}/{ip}`, JSON). Addresses of the local machine or network are never sent to it and show as "Local network", answers are kept for a day, and any failure shows "Unknown location". The address is the direct connection address, as in the rate limit. In the local environment an `X-Demo-IP` header can stand in for it, so a developer on one computer can show a sign in from abroad. The live stream ends when its token expires or the password is changed, and the list of open streams is kept in memory, so it works for one server.
 
@@ -55,6 +58,12 @@ In `local` the server also creates a demo player once, on a database that does n
 Local data stays between restarts. To empty it, start once with `LOCAL_RESET=true`: the local database is dropped and created again empty. `LOCAL_RESET` is ignored in production and only ever touches a database whose name ends in `_local`. Remove it before the next start.
 
 Only public choices and image URLs appear in API responses. Correct answers stay in `game_round.answer_data`. Country question data is cleared before the provider's three-day retention limit. The backend requires the country API key for World questions; an upstream failure creates no timed round and removes no hearts. The country and Fish calls run outside any database transaction, so a slow provider does not block the player's other requests. If loading fails for a level that was just started, the level stays started and the next `start` call tries again.
+
+## Sessions
+
+Every login and registration creates a row in `player_session`. Its id is the `jti` claim of the token, so a token only works while its session is active (not signed out, not expired). Every request checks this, and `last_seen_at` is refreshed at most every 5 minutes. Tokens issued before this table existed have no session and stop working, so everyone signs in once more. `login_history` stays as the record of past sign ins, `player_session` is the live state, and signed out or expired rows are deleted after 7 days.
+
+Signing out is limited so that someone who only just got into the account cannot throw the owner out of it: a session may always sign itself out and may sign out a newer one at once ("not me?"), but signing out an older session, signing out all others, and changing the password need a session that is at least `SESSION_COOLING_OFF_MINUTES` old and the account password. A password change signs out every session. Signing a session out publishes a `SessionRevoked` event, and a listener pushes `signed-out` to that session's stream and closes it, so its page returns to the sign in screen without waiting.
 
 ## Running
 

@@ -26,16 +26,20 @@ public class AuthController {
     private final JwtDecoder decoder;
 
     @PostMapping("/register")
-    public ApiDtos.Token register(@Valid @RequestBody ApiDtos.Register input) {
-        return auth.register(input);
+    public ApiDtos.Token register(@Valid @RequestBody ApiDtos.Register input, HttpServletRequest request) {
+        return auth.register(input, origin(request));
     }
 
     @PostMapping("/login")
     public ApiDtos.Token login(@Valid @RequestBody ApiDtos.Login input, HttpServletRequest request) {
-        ApiDtos.Token token = auth.login(input);
+        ApiDtos.Token token = auth.login(input, origin(request));
         String sessionId = decoder.decode(token.token()).getId();
         events.publishEvent(new LoginSucceeded(
                 token.playerId(), sessionId, clientAddress.of(request), request.getHeader("User-Agent"), Instant.now()));
         return token;
+    }
+
+    private AuthService.Origin origin(HttpServletRequest request) {
+        return new AuthService.Origin(clientAddress.of(request), request.getHeader("User-Agent"));
     }
 }

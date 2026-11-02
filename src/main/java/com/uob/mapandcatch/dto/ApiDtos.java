@@ -79,6 +79,15 @@ public final class ApiDtos {
             return new SignIn(ip, where.label(), where.countryCode(), where.latitude(), where.longitude(), device, at);
         }
     }
+
+    public record SessionView(
+            String id, boolean current, String device, String location, String ip, Instant startedAt, Instant lastSeenAt) {}
+
+    // olderAllowedAt: from then on this session may sign out older ones, with the password.
+    public record SessionList(List<SessionView> sessions, Instant olderAllowedAt) {}
+
+    public record SessionPassword(@Size(max = 72) String password) {}
+
     public record Health(String status) {}
 
     public record LeaderboardEntry(int rank, long playerId, String displayName, long points, long totalTimeSec, long mistakes, int levelNo) {

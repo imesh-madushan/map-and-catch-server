@@ -11,11 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.service.AuthService;
 
+import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +30,8 @@ import org.springframework.web.server.ResponseStatusException;
 class AccountTests {
     @Autowired AuthService auth;
     @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired EntityManager entities;
 
     @Test
     void usernamesAreCaseInsensitive() {
@@ -69,6 +74,11 @@ class AccountTests {
     void changingThePasswordEndsOlderSessions() throws Exception {
         ApiDtos.Token old = auth.register(new ApiDtos.Register("session", "Session", "password123"));
         mvc.perform(get("/me").header("Authorization", "Bearer " + old.token())).andExpect(status().isOk());
+
+        // A password change needs a session that is old enough.
+        entities.flush();
+        jdbc.update("UPDATE player_session SET created_at = created_at - interval '1 hour'");
+        entities.clear();
 
         mvc.perform(put("/me/password")
                         .header("Authorization", "Bearer " + old.token())

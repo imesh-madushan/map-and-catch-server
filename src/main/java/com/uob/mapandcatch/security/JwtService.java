@@ -12,20 +12,20 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class JwtService {
     private final JwtEncoder encoder;
 
-    public String issue(Player player) {
-        Instant now = Instant.now();
+    public static final long LIFETIME_SECONDS = 86400;
+
+    public String issue(Player player, String sessionId, Instant now) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("map-and-catch")
                 .issuedAt(now)
-                .expiresAt(now.plusSeconds(86400))
-                .id(UUID.randomUUID().toString())
+                .expiresAt(now.plusSeconds(LIFETIME_SECONDS))
+                .id(sessionId)
                 .subject(player.getId().toString())
                 .claim("username", player.getUsername())
                 .claim("ver", player.getTokenVersion())

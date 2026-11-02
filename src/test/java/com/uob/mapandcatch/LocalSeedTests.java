@@ -15,6 +15,7 @@ import com.uob.mapandcatch.service.LevelService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,10 +30,12 @@ class LocalSeedTests {
     @Autowired PlayerLevelRepository attempts;
     @Autowired AuthService auth;
     @Autowired LevelService levels;
+    @Autowired JdbcTemplate jdbc;
 
     @Test
     void createsTheDemoPlayerOnceWithTwoFinishedLevels() {
         players.findByUsernameIgnoreCase("demo").ifPresent(existing -> {
+            jdbc.update("DELETE FROM player_session WHERE player_id = ?", existing.getId());
             attempts.deleteAll(attempts.findByPlayer_IdOrderByLevelNoAsc(existing.getId()));
             players.delete(existing);
             players.flush();

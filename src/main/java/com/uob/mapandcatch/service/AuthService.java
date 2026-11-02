@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,9 +26,19 @@ public class AuthService {
     private final PlayerRepository players;
     private final PasswordEncoder passwords;
     private final JwtService tokens;
+    private final SessionService sessions;
+
+    /** Where a sign in came from. Only the session list shows it. */
+    public record Origin(String ip, String userAgent) {
+        public static final Origin UNKNOWN = new Origin("unknown", null);
+    }
+
+    public ApiDtos.Token register(ApiDtos.Register input) {
+        return register(input, Origin.UNKNOWN);
+    }
 
     @Transactional
-    public ApiDtos.Token register(ApiDtos.Register input) {
+    public ApiDtos.Token register(ApiDtos.Register input, Origin origin) {
         String username = input.username().trim();
         requireUsablePassword(input.password());
 
@@ -35,17 +47,22 @@ public class AuthService {
         }
 
         Player player = new Player(username, input.displayName().trim(), passwords.encode(input.password()));
-        return token(players.save(player));
+        return token(players.save(player), origin);
     }
 
     public ApiDtos.Token login(ApiDtos.Login input) {
+        return login(input, Origin.UNKNOWN);
+    }
+
+    @Transactional
+    public ApiDtos.Token login(ApiDtos.Login input, Origin origin) {
         Player player = players.findByUsernameIgnoreCase(input.username().trim()).orElse(null);
 
         if (player == null || tooLong(input.password()) || !passwords.matches(input.password(), player.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
-        return token(player);
+        return token(player, origin);
     }
 
     public Player player(long id) {
@@ -63,8 +80,9 @@ public class AuthService {
     }
 
     @Transactional
-    public void changePassword(Player player, ApiDtos.PasswordUpdate input) {
+    public void changePassword(Player player, String sessionId, ApiDtos.PasswordUpdate input) {
         requireUsablePassword(input.newPassword());
+        sessions.requireSeasoned(sessionId, player.getId());
 
         if (tooLong(input.currentPassword()) || !passwords.matches(input.currentPassword(), player.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
@@ -72,6 +90,7 @@ public class AuthService {
 
         player.changePassword(passwords.encode(input.newPassword()));
         players.save(player);
+        sessions.revokeAll(player.getId(), sessionId);
     }
 
     private boolean tooLong(String password) {
@@ -84,7 +103,10 @@ public class AuthService {
         }
     }
 
-    private ApiDtos.Token token(Player player) {
-        return new ApiDtos.Token(tokens.issue(player), player.getId(), player.getUsername(), player.getDisplayName());
+    private ApiDtos.Token token(Player player, Origin origin) {
+        String sessionId = UUID.randomUUID().toString();
+        Instant now = Instant.now();
+        sessions.start(sessionId, player, origin.ip(), DeviceLabel.of(origin.userAgent()), now.plusSeconds(JwtService.LIFETIME_SECONDS));
+        return new ApiDtos.Token(tokens.issue(player, sessionId, now), player.getId(), player.getUsername(), player.getDisplayName());
     }
 }

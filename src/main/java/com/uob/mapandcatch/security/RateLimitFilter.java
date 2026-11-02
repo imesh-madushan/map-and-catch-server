@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Limits login and register requests per client address, and game requests per player.
+ * Limits login and register requests per client address, and game and account requests per player.
  * Counts live in memory, so they reset when the server restarts.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -51,7 +51,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        int limit = group.equals("auth") ? properties.authPerMinute() : properties.gamePerMinute();
+        int limit = switch (group) {
+            case "auth" -> properties.authPerMinute();
+            case "account" -> properties.accountPerMinute();
+            default -> properties.gamePerMinute();
+        };
         long retryAfter = secondsToWait(group + ":" + clientOf(group, request), limit);
 
         if (retryAfter > 0) {
@@ -69,6 +73,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return "auth";
         }
 
+        // Signing out sessions and changing the password check the password, so guessing it is slowed down.
+        if (path.equals("/me/password") || path.startsWith("/me/sessions") && !"GET".equals(request.getMethod())) {
+            return "account";
+        }
+
         if (path.startsWith("/game/") || path.startsWith("/levels")) {
             return "game";
         }
@@ -79,7 +88,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private String clientOf(String group, HttpServletRequest request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-        if (group.equals("game") && authentication != null && authentication.isAuthenticated()
+        if (!group.equals("auth") && authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof AnonymousAuthenticationToken)) {
             return authentication.getName();
         }

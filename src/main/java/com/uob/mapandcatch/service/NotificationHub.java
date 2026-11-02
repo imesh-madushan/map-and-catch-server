@@ -73,6 +73,19 @@ public class NotificationHub {
         }
     }
 
+    /** Tells the connections of one session that it was signed out, then closes them. */
+    public void closeSession(long playerId, String sessionId, String name, Object data) {
+        String body = json.writeValueAsString(data);
+
+        for (Connection connection : connections.getOrDefault(playerId, List.of())) {
+            if (Objects.equals(sessionId, connection.sessionId())) {
+                send(playerId, connection, SseEmitter.event().name(name).data(body));
+                remove(playerId, connection);
+                connection.emitter().complete();
+            }
+        }
+    }
+
     public int connectionCount(long playerId) {
         return connections.getOrDefault(playerId, List.of()).size();
     }

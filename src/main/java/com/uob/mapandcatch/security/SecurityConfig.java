@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.uob.mapandcatch.config.CorsProperties;
 import com.uob.mapandcatch.config.RateLimitProperties;
 import com.uob.mapandcatch.repository.PlayerRepository;
+import com.uob.mapandcatch.service.SessionService;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -75,24 +76,29 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKeySpec key, PlayerRepository players) {
+    JwtDecoder jwtDecoder(SecretKeySpec key, PlayerRepository players, SessionService sessions) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer("map-and-catch"),
-                currentSession(players)));
+                currentSession(players, sessions)));
         return decoder;
     }
 
-    // A token stops working after a password change, because its version no longer matches the player's.
-    private OAuth2TokenValidator<Jwt> currentSession(PlayerRepository players) {
+    // A token stops working after a password change, because its version no longer matches the player's,
+    // and after its session is signed out.
+    private OAuth2TokenValidator<Jwt> currentSession(PlayerRepository players, SessionService sessions) {
         return jwt -> {
             Number version = jwt.getClaim("ver");
             int tokenVersion = version == null ? 0 : version.intValue();
 
             try {
-                boolean current = players.findById(Long.parseLong(jwt.getSubject()))
+                long playerId = Long.parseLong(jwt.getSubject());
+                boolean current = players.findById(playerId)
                         .map(player -> player.getTokenVersion() == tokenVersion)
                         .orElse(false);
+
+                // The token also needs a session that was not signed out.
+                current = current && sessions.isActive(jwt.getId(), playerId);
 
                 if (current) {
                     return OAuth2TokenValidatorResult.success();
@@ -110,7 +116,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(CorsProperties cors) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(cors.allowedOrigins());
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Demo-IP"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
