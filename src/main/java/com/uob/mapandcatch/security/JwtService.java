@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class JwtService {
                 .issuer("map-and-catch")
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(86400))
+                .id(UUID.randomUUID().toString())
                 .subject(player.getId().toString())
                 .claim("username", player.getUsername())
                 .claim("ver", player.getTokenVersion())

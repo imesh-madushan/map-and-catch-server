@@ -46,6 +46,7 @@ class LeaderboardTests {
         jdbc.update("DELETE FROM round_guess");
         jdbc.update("DELETE FROM game_round");
         jdbc.update("DELETE FROM player_level");
+        jdbc.update("DELETE FROM login_history");
         jdbc.update("DELETE FROM player");
     }
 

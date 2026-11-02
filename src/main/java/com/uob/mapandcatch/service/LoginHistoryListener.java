@@ -1,0 +1,33 @@
+package com.uob.mapandcatch.service;
+
+import com.uob.mapandcatch.client.GeoLocator;
+import com.uob.mapandcatch.client.Location;
+import com.uob.mapandcatch.event.LoginSucceeded;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+
+/** Saves where each sign in came from. It runs in the background, so a slow location lookup never delays a sign in. */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class LoginHistoryListener {
+    private final GeoLocator geo;
+    private final LoginHistoryService history;
+
+    @Async
+    @EventListener
+    public void on(LoginSucceeded event) {
+        try {
+            Location location = geo.locate(event.ip());
+            history.record(event.playerId(), event.ip(), location, DeviceLabel.of(event.userAgent()), event.at());
+        }
+        catch (RuntimeException error) {
+            log.warn("Could not save the sign in of player {}: {}", event.playerId(), error.getMessage());
+        }
+    }
+}

@@ -16,6 +16,8 @@ Send `Authorization: Bearer <token>` after registration or login. The token expi
 | POST | `/auth/login` | `username`, `password` |
 | GET, PUT | `/me` | Read or change display name |
 | PUT | `/me/password` | `currentPassword`, `newPassword` (8 to 72 characters); ends all older sessions |
+| GET | `/me/logins` | The latest 10 sign ins, newest first: `ip`, `location` (such as "New York, United States"), `countryCode`, `latitude`, `longitude`, `device` and `at` |
+| GET | `/me/events` | A live stream (Server-Sent Events, `text/event-stream`) of the signed in player. A `ready` event opens it, a `login` event arrives at once when someone else signs in to the account. At most 5 open streams per player, otherwise 429 |
 | GET | `/levels` | Level settings and the player's progress: `state`, `heartsRemaining`, `correctCount`, `mistakes`, `points` and `totalTimeSec` |
 | POST | `/levels/{number}/start` | Start, resume, or fetch the next World round |
 | POST | `/levels/{number}/reset` | Restart an unfinished level (repeating it before anything is played returns the same fresh attempt) |
@@ -39,6 +41,8 @@ The browser origins allowed to call the API are set with `mapandcatch.cors.allow
 The server listens on the port set by `PORT` in `.env` (default 8080). Clients use `http://localhost:<PORT>`.
 
 Requests are rate limited. Login and register allow 10 requests per minute per client address, and everything under `/game` and `/levels` allows 120 per minute per player (`mapandcatch.rate-limit.*` in `application.properties`; set `mapandcatch.rate-limit.enabled=false` to turn it off). Over the limit the server answers 429 with code `RATE_LIMITED` and a `Retry-After` header in seconds. Counts are kept in memory and reset when the server restarts; the client address is the direct connection address, so behind a reverse proxy the proxy address is used until forwarded headers are configured.
+
+Every successful login is announced inside the server as a `LoginSucceeded` event. Two listeners hear it and run in the background, so a slow location lookup never delays the login: one saves the sign in in `login_history` (the latest 10 per player are kept) with the country and city of the IP address, the other pushes a `login` event to the player's other open streams, except the session that just signed in. The location comes from the IP location service at `GEOIP_API_URL` (`GET {address}/{ip}`, JSON). Addresses of the local machine or network are never sent to it and show as "Local network", answers are kept for a day, and any failure shows "Unknown location". The address is the direct connection address, as in the rate limit. In the local environment an `X-Demo-IP` header can stand in for it, so a developer on one computer can show a sign in from abroad. The live stream ends when its token expires or the password is changed, and the list of open streams is kept in memory, so it works for one server.
 
 Usernames are case-insensitive: `Imesh` and `imesh` are the same account, and the spelling typed at registration is kept. Passwords may be 8 to 72 characters (and at most 72 bytes). Changing the password makes every older token, including the one used for the change, return 401, so the client logs in again with the new password.
 

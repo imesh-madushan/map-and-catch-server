@@ -73,6 +73,12 @@ public final class ApiDtos {
 
     public record AnswerResult(boolean correct, int heartsLost, int pointsEarned, GameState state) {}
 
+    public record SignIn(
+            String ip, String location, String countryCode, Double latitude, Double longitude, String device, Instant at) {
+        public static SignIn of(String ip, com.uob.mapandcatch.client.Location where, String device, Instant at) {
+            return new SignIn(ip, where.label(), where.countryCode(), where.latitude(), where.longitude(), device, at);
+        }
+    }
     public record Health(String status) {}
 
     public record LeaderboardEntry(int rank, long playerId, String displayName, long points, long totalTimeSec, long mistakes, int levelNo) {
