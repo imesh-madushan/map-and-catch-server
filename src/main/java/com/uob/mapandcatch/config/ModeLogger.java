@@ -21,7 +21,7 @@ public class ModeLogger {
         String database = url.substring(url.lastIndexOf('/') + 1);
 
         if ("local".equalsIgnoreCase(environment.getProperty("mapandcatch.environment"))) {
-            log.info("LOCAL MODE: correct answers are sent to the browser, database '{}'. Local play never counts on the leaderboard.", database);
+            log.info("LOCAL MODE: correct answers are sent to the browser, database '{}'.", database);
         }
         else {
             log.info("PRODUCTION MODE: real country API, database '{}'.", database);
