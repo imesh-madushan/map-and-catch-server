@@ -111,7 +111,7 @@ public class CountryApiClient implements CountryProvider {
         String capital = capitals.isArray() && !capitals.isEmpty() ? capitals.get(0).path("name").asText("") : "";
         String flag = item.path("flag").path("url_png").asText("");
 
-        if (name.isBlank() || capital.isBlank() || flag.isBlank() || name.equalsIgnoreCase("India")) {
+        if (name.isBlank() || capital.isBlank() || flag.isBlank()) {
             return null;
         }
 
