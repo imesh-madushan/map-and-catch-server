@@ -86,6 +86,7 @@ public class NotificationHub {
         }
     }
 
+    /** Used only by tests, to check how many live streams a player has open. */
     public int connectionCount(long playerId) {
         return connections.getOrDefault(playerId, List.of()).size();
     }

@@ -22,7 +22,6 @@ public class EventsController {
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events(@AuthenticationPrincipal Jwt jwt) {
         Number version = jwt.getClaim("ver");
-        return hub.subscribe(
-                Long.parseLong(jwt.getSubject()), jwt.getId(), version == null ? 0 : version.intValue(), jwt.getExpiresAt());
+        return hub.subscribe(Long.parseLong(jwt.getSubject()), jwt.getId(), version == null ? 0 : version.intValue(), jwt.getExpiresAt());
     }
 }

@@ -29,9 +29,14 @@ public class AuthService {
 
     /** Where a sign in came from. Only the session list shows it. */
     public record Origin(String ip, String userAgent) {
+        /** For code that has no web request, such as tests and the local demo seed. The web path never uses it. */
         public static final Origin UNKNOWN = new Origin("unknown", null);
     }
 
+    /**
+     * Shortcut for tests and the local demo seed, which have no web request, so no address or browser. The web path
+     * calls the two argument method. This one calls it from inside the class, so it skips its @Transactional.
+     */
     public ApiDtos.Token register(ApiDtos.Register input) {
         return register(input, Origin.UNKNOWN);
     }
@@ -49,6 +54,7 @@ public class AuthService {
         return token(players.save(player), origin);
     }
 
+    /** Shortcut used only by tests, which sign in without a web request. Like register, it skips @Transactional. */
     public ApiDtos.Token login(ApiDtos.Login input) {
         return login(input, Origin.UNKNOWN);
     }

@@ -40,15 +40,15 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<ApiDtos.Identity> register(@Valid @RequestBody ApiDtos.Register input, HttpServletRequest request) {
-        return signedIn(auth.register(input, origin(request)));
+        ApiDtos.Token token = auth.register(input, origin(request));
+        return signedIn(token);
     }
 
     @PostMapping("/login")
     public ResponseEntity<ApiDtos.Identity> login(@Valid @RequestBody ApiDtos.Login input, HttpServletRequest request) {
         ApiDtos.Token token = auth.login(input, origin(request));
         String sessionId = decoder.decode(token.token()).getId();
-        events.publishEvent(new LoginSucceeded(
-                token.playerId(), sessionId, clientAddress.of(request), request.getHeader("User-Agent"), Instant.now()));
+        events.publishEvent(new LoginSucceeded(token.playerId(), sessionId, clientAddress.of(request), request.getHeader("User-Agent"), Instant.now()));
         return signedIn(token);
     }
 
