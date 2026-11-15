@@ -3,7 +3,6 @@ package com.uob.mapandcatch.service;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.Player;
 import com.uob.mapandcatch.repository.PlayerRepository;
-import com.uob.mapandcatch.security.JwtService;
 
 import lombok.RequiredArgsConstructor;
 

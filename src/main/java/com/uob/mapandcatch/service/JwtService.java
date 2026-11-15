@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.security;
+package com.uob.mapandcatch.service;
 
 import com.uob.mapandcatch.config.SessionProperties;
 import com.uob.mapandcatch.entity.Player;
