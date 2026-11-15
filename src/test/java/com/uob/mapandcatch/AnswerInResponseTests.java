@@ -5,7 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.jayway.jsonpath.JsonPath;
-import com.uob.mapandcatch.client.CountryProvider;
+import com.uob.mapandcatch.client.country.Country;
+import com.uob.mapandcatch.client.country.CountryProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.service.AuthService;
 
@@ -50,11 +51,11 @@ class AnswerInResponseTests {
 
 /** Shared sample countries for the answer tests. */
 final class AnswerFlow {
-    static final List<CountryProvider.Country> COUNTRIES = List.of(
-            new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png", "Europe", "Euro"),
-            new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png", "Asia", "Japanese yen"),
-            new CountryProvider.Country("Kenya", "Nairobi", "https://example.test/ke.png", "Africa", "Kenyan shilling"),
-            new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png", "Americas", "Canadian dollar"));
+    static final List<Country> COUNTRIES = List.of(
+            new Country("Germany", "Berlin", "https://example.test/de.png", "Europe", "Euro"),
+            new Country("Japan", "Tokyo", "https://example.test/jp.png", "Asia", "Japanese yen"),
+            new Country("Kenya", "Nairobi", "https://example.test/ke.png", "Africa", "Kenyan shilling"),
+            new Country("Canada", "Ottawa", "https://example.test/ca.png", "Americas", "Canadian dollar"));
 
     private AnswerFlow() {}
 }

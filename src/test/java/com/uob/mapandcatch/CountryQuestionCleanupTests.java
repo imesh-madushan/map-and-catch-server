@@ -4,8 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.FishProvider;
+import com.uob.mapandcatch.client.country.Country;
+import com.uob.mapandcatch.client.country.CountryProvider;
+import com.uob.mapandcatch.client.fish.FishProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.GameRound;
 import com.uob.mapandcatch.entity.Player;
@@ -41,10 +42,10 @@ class CountryQuestionCleanupTests {
     @BeforeEach
     void seed() {
         when(countries.countries()).thenReturn(List.of(
-                new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png"),
-                new CountryProvider.Country("France", "Paris", "https://example.test/fr.png"),
-                new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png"),
-                new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png")));
+                new Country("Germany", "Berlin", "https://example.test/de.png"),
+                new Country("France", "Paris", "https://example.test/fr.png"),
+                new Country("Japan", "Tokyo", "https://example.test/jp.png"),
+                new Country("Canada", "Ottawa", "https://example.test/ca.png")));
     }
 
     @Test

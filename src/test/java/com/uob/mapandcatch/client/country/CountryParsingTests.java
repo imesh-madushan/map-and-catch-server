@@ -1,9 +1,9 @@
-package com.uob.mapandcatch.client;
+package com.uob.mapandcatch.client.country;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.uob.mapandcatch.client.CountryProvider.Country;
+import com.uob.mapandcatch.client.country.Country;
 import com.uob.mapandcatch.config.CountryApiProperties;
 import com.uob.mapandcatch.config.EnvironmentProperties;
 

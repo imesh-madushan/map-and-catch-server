@@ -12,8 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.uob.mapandcatch.client.GeoLocator;
-import com.uob.mapandcatch.client.Location;
+import com.uob.mapandcatch.client.geo.GeoLocator;
+import com.uob.mapandcatch.client.geo.Location;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.LoginRecord;
 import com.uob.mapandcatch.event.LoginSucceeded;

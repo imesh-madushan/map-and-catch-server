@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.client;
+package com.uob.mapandcatch.client.geo;
 
 import com.uob.mapandcatch.config.GeoIpProperties;
 
@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class GeoIpLookupClient implements GeoLocator {
+class GeoIpLookupClient implements GeoLocator {
     private static final Duration KEEP_FOR = Duration.ofDays(1);
     private static final int MAX_KEPT = 1000;
     private static final Pattern IPV4 = Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$");

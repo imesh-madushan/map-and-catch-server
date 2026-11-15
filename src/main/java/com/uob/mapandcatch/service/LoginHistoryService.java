@@ -1,6 +1,6 @@
 package com.uob.mapandcatch.service;
 
-import com.uob.mapandcatch.client.Location;
+import com.uob.mapandcatch.client.geo.Location;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.LoginRecord;
 import com.uob.mapandcatch.repository.LoginRecordRepository;

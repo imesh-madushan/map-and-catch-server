@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.FishProvider;
+import com.uob.mapandcatch.client.country.Country;
+import com.uob.mapandcatch.client.country.CountryProvider;
+import com.uob.mapandcatch.client.fish.FishProvider;
+import com.uob.mapandcatch.client.fish.FishQuestion;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.Player;
 import com.uob.mapandcatch.enums.RoundStatus;
@@ -33,11 +35,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 // No @Transactional here, so the service decides when transactions start and end.
 @IntegrationTest
 class ExternalCallTests {
-    private static final List<CountryProvider.Country> COUNTRIES = List.of(
-            new CountryProvider.Country("Germany", "Berlin", "https://example.test/de.png"),
-            new CountryProvider.Country("France", "Paris", "https://example.test/fr.png"),
-            new CountryProvider.Country("Japan", "Tokyo", "https://example.test/jp.png"),
-            new CountryProvider.Country("Canada", "Ottawa", "https://example.test/ca.png"));
+    private static final List<Country> COUNTRIES = List.of(
+            new Country("Germany", "Berlin", "https://example.test/de.png"),
+            new Country("France", "Paris", "https://example.test/fr.png"),
+            new Country("Japan", "Tokyo", "https://example.test/jp.png"),
+            new Country("Canada", "Ottawa", "https://example.test/ca.png"));
 
     @Autowired JdbcTemplate jdbc;
     @Autowired PlayerRepository players;
@@ -84,7 +86,7 @@ class ExternalCallTests {
         when(countries.countries()).thenReturn(COUNTRIES);
         when(fish.fetch()).thenAnswer(call -> {
             inTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
-            return new FishProvider.FishQuestion("https://example.test/fish.png", 2, 3);
+            return new FishQuestion("https://example.test/fish.png", 2, 3);
         });
         Player player = players.save(new Player("fish", "Fish", "not-used-here"));
         answerCorrectly(player, "req-1");

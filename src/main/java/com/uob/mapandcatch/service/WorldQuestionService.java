@@ -1,7 +1,7 @@
 package com.uob.mapandcatch.service;
 
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.CountryProvider.Country;
+import com.uob.mapandcatch.client.country.Country;
+import com.uob.mapandcatch.client.country.CountryProvider;
 import com.uob.mapandcatch.enums.GameType;
 import com.uob.mapandcatch.enums.QuestionType;
 

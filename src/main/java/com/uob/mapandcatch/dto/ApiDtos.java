@@ -85,7 +85,7 @@ public final class ApiDtos {
 
     public record SignIn(
             String ip, String location, String countryCode, Double latitude, Double longitude, String device, Instant at) {
-        public static SignIn of(String ip, com.uob.mapandcatch.client.Location where, String device, Instant at) {
+        public static SignIn of(String ip, com.uob.mapandcatch.client.geo.Location where, String device, Instant at) {
             return new SignIn(ip, where.label(), where.countryCode(), where.latitude(), where.longitude(), device, at);
         }
     }

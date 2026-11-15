@@ -6,8 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.FishProvider;
+import com.uob.mapandcatch.client.country.Country;
+import com.uob.mapandcatch.client.country.CountryProvider;
+import com.uob.mapandcatch.client.fish.FishProvider;
+import com.uob.mapandcatch.client.fish.FishQuestion;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.GameRound;
 import com.uob.mapandcatch.entity.Player;
@@ -52,16 +54,16 @@ class GameFlowTests {
         when(countries.countries())
                 .thenReturn(
                         List.of(
-                                new CountryProvider.Country(
+                                new Country(
                                         "Germany", "Berlin", "https://example.test/de.png"),
-                                new CountryProvider.Country(
+                                new Country(
                                         "France", "Paris", "https://example.test/fr.png"),
-                                new CountryProvider.Country(
+                                new Country(
                                         "Japan", "Tokyo", "https://example.test/jp.png"),
-                                new CountryProvider.Country(
+                                new Country(
                                         "Canada", "Ottawa", "https://example.test/ca.png")));
         when(fish.fetch())
-                .thenReturn(new FishProvider.FishQuestion("https://example.test/fish.png", 2, 3));
+                .thenReturn(new FishQuestion("https://example.test/fish.png", 2, 3));
     }
 
     @Test

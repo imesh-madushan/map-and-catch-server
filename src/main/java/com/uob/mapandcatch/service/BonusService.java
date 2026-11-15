@@ -1,6 +1,7 @@
 package com.uob.mapandcatch.service;
 
-import com.uob.mapandcatch.client.FishProvider;
+import com.uob.mapandcatch.client.fish.FishProvider;
+import com.uob.mapandcatch.client.fish.FishQuestion;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.entity.*;
 import com.uob.mapandcatch.enums.*;
@@ -39,7 +40,7 @@ public class BonusService {
         }
 
         // The Fish API can be slow, so it is called outside any transaction and player lock.
-        FishProvider.FishQuestion question = fish.fetch();
+        FishQuestion question = fish.fetch();
         return tx.execute(status -> savePlay(playerId, levelNo, question));
     }
 
@@ -127,7 +128,7 @@ public class BonusService {
         return new Plan(null, 0);
     }
 
-    private ApiDtos.GameState savePlay(long playerId, int levelNo, FishProvider.FishQuestion question) {
+    private ApiDtos.GameState savePlay(long playerId, int levelNo, FishQuestion question) {
         PlayerLevel attempt = support.activeAttempt(playerId, levelNo);
 
         // Something may have changed while the image was loading, so check again.

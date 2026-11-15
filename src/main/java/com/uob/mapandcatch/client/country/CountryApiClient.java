@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.client;
+package com.uob.mapandcatch.client.country;
 
 import com.uob.mapandcatch.config.CountryApiProperties;
 
@@ -24,7 +24,7 @@ import java.util.List;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class CountryApiClient implements CountryProvider {
+class CountryApiClient implements CountryProvider {
     private static final int PAGE_SIZE = 100;
     private static final int[] OFFSETS = {0, 100, 200};
 

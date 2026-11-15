@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.client;
+package com.uob.mapandcatch.client.fish;
 
 import com.uob.mapandcatch.config.FishApiProperties;
 
@@ -21,7 +21,7 @@ import java.time.Duration;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class FishApiClient implements FishProvider {
+class FishApiClient implements FishProvider {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper json;
     private final FishApiProperties properties;

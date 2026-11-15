@@ -7,8 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.jayway.jsonpath.JsonPath;
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.FishProvider;
+import com.uob.mapandcatch.client.country.CountryProvider;
+import com.uob.mapandcatch.client.fish.FishProvider;
+import com.uob.mapandcatch.client.fish.FishQuestion;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.service.AuthService;
 
@@ -38,7 +39,7 @@ class LocalAnswerInResponseTests {
     @BeforeEach
     void countries() {
         when(countries.countries()).thenReturn(AnswerFlow.COUNTRIES);
-        when(fish.fetch()).thenReturn(new FishProvider.FishQuestion("https://example.test/fish.png", 4, 2));
+        when(fish.fetch()).thenReturn(new FishQuestion("https://example.test/fish.png", 4, 2));
     }
 
     @Test

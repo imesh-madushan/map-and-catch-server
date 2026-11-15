@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.CountryProvider.Country;
+import com.uob.mapandcatch.client.country.Country;
+import com.uob.mapandcatch.client.country.CountryProvider;
 import com.uob.mapandcatch.enums.QuestionType;
 import com.uob.mapandcatch.service.PreparedQuestion;
 import com.uob.mapandcatch.service.WorldQuestionService;

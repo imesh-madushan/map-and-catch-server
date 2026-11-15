@@ -1,4 +1,4 @@
-package com.uob.mapandcatch.client;
+package com.uob.mapandcatch.client.geo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

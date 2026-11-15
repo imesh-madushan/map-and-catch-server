@@ -1,7 +1,7 @@
 package com.uob.mapandcatch.service;
 
-import com.uob.mapandcatch.client.GeoLocator;
-import com.uob.mapandcatch.client.Location;
+import com.uob.mapandcatch.client.geo.GeoLocator;
+import com.uob.mapandcatch.client.geo.Location;
 import com.uob.mapandcatch.event.LoginSucceeded;
 
 import lombok.RequiredArgsConstructor;

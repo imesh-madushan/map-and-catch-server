@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.uob.mapandcatch.client.CountryProvider;
-import com.uob.mapandcatch.client.FishProvider;
+import com.uob.mapandcatch.client.country.CountryProvider;
+import com.uob.mapandcatch.client.fish.FishProvider;
 import com.uob.mapandcatch.dto.ApiDtos;
 import com.uob.mapandcatch.service.AuthService;
 import com.uob.mapandcatch.service.GameService;
