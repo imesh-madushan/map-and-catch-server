@@ -35,6 +35,7 @@ class GameSupport {
         return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
+    // Get the player from id with locking the player row in database to prevent concurrent access.
     Player lockedPlayer(long id) {
         return players.findWithLockById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -46,6 +47,7 @@ class GameSupport {
                 .orElseThrow(() -> conflict("No active level"));
     }
 
+    // Get the round owned by the player, if not that round is not owned by the player, throw 409 error.
     GameRound ownedRound(long playerId, long roundId) {
         lockedPlayer(playerId);
         GameRound round = rounds.findById(roundId)
@@ -58,6 +60,7 @@ class GameSupport {
         return round;
     }
 
+    // Check whether the round is active.
     void requireActive(GameRound round, GameType type) {
         if (round.getGameType() != type
                 || round.getStatus() != RoundStatus.ACTIVE
@@ -66,16 +69,19 @@ class GameSupport {
         }
     }
 
+    // Check if the player has already answered this round with the same requestId, and return the previous result if so.
     Optional<ApiDtos.AnswerResult> repeatedAnswer(GameRound round, String requestId) {
         return guesses.findByRound_IdAndRequestId(round.getId(), requestId)
                 .map(guess -> new ApiDtos.AnswerResult(
                         guess.isCorrect(), guess.getHeartsLost(), guess.getPointsEarned(), state(round.getPlayerLevel())));
     }
 
+    // Get the round that is currently active for the player.
     Optional<GameRound> activeRound(PlayerLevel attempt) {
         return rounds.findFirstByPlayerLevel_IdAndStatus(attempt.getId(), RoundStatus.ACTIVE);
     }
 
+    // Get the round that is prepared for the player.
     Optional<GameRound> preparedRound(PlayerLevel attempt) {
         return rounds.findFirstByPlayerLevel_IdAndStatus(attempt.getId(), RoundStatus.PREPARED);
     }
@@ -84,19 +90,23 @@ class GameSupport {
         return (int) rounds.countByPlayerLevel_Id(attempt.getId()) + 1;
     }
 
+    // The answer for the round
     String answer(GameRound round, String key) {
         return json.readTree(round.getAnswerData()).path(key).asText();
     }
 
+    // The question answer options, if any, for the round. Only used for World rounds.
     List<String> options(GameRound round) {
         return json.readerForListOf(String.class).readValue(round.getQuestionData());
     }
 
+    // Map the player attempt to the API response.
     ApiDtos.GameState state(PlayerLevel attempt) {
         ApiDtos.Question question = activeRound(attempt)
                 .or(() -> preparedRound(attempt))
                 .map(this::question)
                 .orElse(null);
+
         return new ApiDtos.GameState(
                 attempt.getId(),
                 attempt.getLevelNo(),

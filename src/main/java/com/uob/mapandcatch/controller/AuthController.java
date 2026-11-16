@@ -75,6 +75,9 @@ public class AuthController {
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.clear().toString()).build();
     }
 
+    /**
+     * Sets the cookie and returns the identity at login or register
+     */
     private ResponseEntity<ApiDtos.Identity> signedIn(ApiDtos.Token token) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.issue(token.token(), tokens.lifetime()).toString())

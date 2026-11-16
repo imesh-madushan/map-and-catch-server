@@ -47,6 +47,10 @@ public class GameService {
         return tx.execute(status -> saveQuestion(playerId, levelNo, plan.roundNo(), question));
     }
 
+    /**
+     * Check the round availability and start the round instantly.
+     * If the round is already active, then return the current state.
+     */
     @Transactional
     public ApiDtos.GameState ready(long playerId, long roundId) {
         GameRound round = support.ownedRound(playerId, roundId);
@@ -127,6 +131,9 @@ public class GameService {
         return new ApiDtos.AnswerResult(correct, lost, gained, support.state(attempt));
     }
 
+    /**
+     * Reset a level attempt, abandoning any open round and clearing the points of the finished attempt.
+     */
     @Transactional
     public ApiDtos.GameState reset(long playerId, int levelNo) {
         Player player = support.lockedPlayer(playerId);
@@ -187,6 +194,9 @@ public class GameService {
         return support.state(newAttempt(player, levelNo));
     }
 
+    /**
+     * The plan for starting a level is to find the player's attempt, and if it is in progress, check whether there is
+     */
     private Plan planStart(long playerId, int levelNo) {
         Player player = support.lockedPlayer(playerId);
         PlayerLevel attempt = attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)
@@ -246,6 +256,10 @@ public class GameService {
         return support.state(attempt);
     }
 
+    /**
+     * If the round is still open, and the player has not answered it yet, then it is settled as timed out and the player,
+     * if it is a World round, loses hearts. If it is a Fish bonus, the player loses hearts and the bonus is finished.
+     */
     private void settleOpenRound(PlayerLevel attempt, GameRound round) {
         Instant now = Instant.now();
 
@@ -265,6 +279,10 @@ public class GameService {
         }
     }
 
+    /**
+     * Get the player's attempt for the level, creating a new one if needed. If the previous level is not completed, or
+     * another level is in progress, then throw 409 error.
+     */
     private PlayerLevel beginAttempt(Player player, int levelNo) {
         if (levelNo > 1 && !attempts.existsByPlayer_IdAndLevelNoAndStatus(
                 player.getId(), levelNo - 1, AttemptStatus.COMPLETED)) {
@@ -282,6 +300,7 @@ public class GameService {
     private PlayerLevel newAttempt(Player player, int levelNo) {
         return attempts.save(new PlayerLevel(player, levels.settings(levelNo), levelNo));
     }
+
 
     private PlayerLevel findResettable(long playerId, int levelNo) {
         return attempts.findByPlayer_IdAndLevelNoAndStatusIn(playerId, levelNo, LIVE)

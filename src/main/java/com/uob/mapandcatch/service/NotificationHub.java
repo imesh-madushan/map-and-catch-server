@@ -41,6 +41,10 @@ public class NotificationHub {
     private final ObjectMapper json;
     private final Map<Long, List<Connection>> connections = new ConcurrentHashMap<>();
 
+    /**
+     * Subscribes to the live stream of events for a player, with a token that is still valid.
+     * The connection ends when the token expires or the password is changed.
+     */
     public SseEmitter subscribe(long playerId, String sessionId, int tokenVersion, Instant tokenExpires) {
         List<Connection> mine = connections.computeIfAbsent(playerId, id -> new CopyOnWriteArrayList<>());
 

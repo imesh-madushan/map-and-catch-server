@@ -19,6 +19,11 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class EventsController {
     private final NotificationHub hub;
 
+    /**
+     * Server Sent Events
+     * Keeps the connection open and sends messages to the client when events occur.
+     * The connection ends when the token expires or the password is changed.
+     */
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events(@AuthenticationPrincipal Jwt jwt) {
         Number version = jwt.getClaim("ver");

@@ -83,15 +83,13 @@ public final class ApiDtos {
 
     public record AnswerResult(boolean correct, int heartsLost, int pointsEarned, GameState state) {}
 
-    public record SignIn(
-            String ip, String location, String countryCode, Double latitude, Double longitude, String device, Instant at) {
+    public record SignIn(String ip, String location, String countryCode, Double latitude, Double longitude, String device, Instant at) {
         public static SignIn of(String ip, com.uob.mapandcatch.client.geo.Location where, String device, Instant at) {
             return new SignIn(ip, where.label(), where.countryCode(), where.latitude(), where.longitude(), device, at);
         }
     }
 
-    public record SessionView(
-            String id, boolean current, String device, String location, String ip, Instant startedAt, Instant lastSeenAt) {}
+    public record SessionView(String id, boolean current, String device, String location, String ip, Instant startedAt, Instant lastSeenAt) {}
 
     // olderAllowedAt: from then on this session may sign out older ones, with the password.
     public record SessionList(List<SessionView> sessions, Instant olderAllowedAt) {}

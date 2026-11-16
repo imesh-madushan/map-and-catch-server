@@ -106,8 +106,10 @@ public class SecurityConfig {
         return decoder;
     }
 
-    // A token stops working after a password change, because its version no longer matches the player's,
-    // and after its session is signed out.
+    /**
+     * A token stops working after a password change, because its version no longer matches the player's,
+     * and after its session is signed out.
+     */
     private OAuth2TokenValidator<Jwt> currentSession(PlayerRepository players, SessionService sessions) {
         return jwt -> {
             Number version = jwt.getClaim("ver");

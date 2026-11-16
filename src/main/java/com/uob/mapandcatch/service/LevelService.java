@@ -29,6 +29,10 @@ public class LevelService {
     private final LevelRepository levels;
     private final PlayerLevelRepository attempts;
 
+    /**
+     * Get the rules for the given level number.
+     * (like the number of correct answers required, the challenge time limit, etc.)
+     */
     public Level settings(int number) {
         if (number < 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid level number");
@@ -43,6 +47,9 @@ public class LevelService {
                 .orElseThrow(() -> notFound("Endless level settings missing"));
     }
 
+    /**
+     * Get the rules for the bonus level.
+     */
     public Level bonusSettings() {
         return levels.findByTypeAndLevelNoIsNull(LevelType.BONUS)
                 .orElseThrow(() -> notFound("Bonus settings missing"));

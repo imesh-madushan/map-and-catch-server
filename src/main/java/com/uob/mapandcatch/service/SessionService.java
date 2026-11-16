@@ -46,12 +46,19 @@ public class SessionService {
     private final ApplicationEventPublisher events;
     private final SessionProperties properties;
 
+    /**
+     * Upon each new token issued, a session is created. The token's id is the session's id.
+     * The session is active until it is revoked, or until it expires.
+     */
     @Transactional
     public void start(String id, Player player, String ip, String device, Instant expires) {
         sessions.save(new PlayerSession(id, player, Instant.now(), expires, ip, device));
     }
 
-    /** Whether the token with this id may still be used. Also notes that the session was seen, at most every few minutes. */
+    /**
+     * Whether the token with this id and for this player may still be used.
+     * Also notes that the session was seen, at most every few minutes.
+     */
     @Transactional
     public boolean isActive(String id, long playerId) {
         Instant now = Instant.now();
@@ -69,6 +76,9 @@ public class SessionService {
         sessions.setLocation(id, location);
     }
 
+    /**
+     * Lists the player's active sessions.
+     */
     @Transactional(readOnly = true)
     public ApiDtos.SessionList list(long playerId, String currentId) {
         Instant now = Instant.now();
@@ -88,6 +98,9 @@ public class SessionService {
         return new ApiDtos.SessionList(views, olderAllowedAt);
     }
 
+    /**
+     * On a login out the session is ended here.
+     */
     @Transactional
     public void revoke(long playerId, String currentId, String targetId, String password) {
         Instant now = Instant.now();
@@ -107,6 +120,10 @@ public class SessionService {
         end(target, now);
     }
 
+    /**
+     * Signs out every session of the player except the current one
+     * But the current session must be old enough to do this
+     */
     @Transactional
     public int revokeOthers(long playerId, String currentId, String password) {
         Instant now = Instant.now();
@@ -144,6 +161,10 @@ public class SessionService {
         requireSeasoned(currentSession(currentId, playerId), Instant.now());
     }
 
+    /**
+     * Removes sessions that ended a long time ago, so the database does not grow without bound.
+     * Scheduled to run every hour.
+     */
     @Scheduled(cron = "0 17 * * * *")
     @Transactional
     public void removeOld() {
@@ -159,6 +180,9 @@ public class SessionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session is no longer valid"));
     }
 
+    /**
+     * Checks that the session is old enough to do something that affects the account's other sessions.
+     */
     private void requireSeasoned(PlayerSession current, Instant now) {
         Instant allowedAt = current.getCreatedAt().plus(coolingOff());
 
@@ -181,6 +205,9 @@ public class SessionService {
         }
     }
 
+    /**
+     * Ends the specified session and publishes a session revoked event.
+     * */
     private void end(PlayerSession session, Instant now) {
         session.end(now);
         events.publishEvent(new SessionRevoked(session.getPlayer().getId(), session.getId()));
