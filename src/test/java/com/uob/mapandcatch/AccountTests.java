@@ -35,14 +35,14 @@ class AccountTests {
 
     @Test
     void usernamesAreCaseInsensitive() {
-        ApiDtos.Token first = auth.register(new ApiDtos.Register("Imesh", "Imesh", "password123"));
+        ApiDtos.Token first = auth.register(new ApiDtos.Register("John", "John Dave", "password123"));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> auth.register(new ApiDtos.Register("imesh", "Other", "password123")));
+                () -> auth.register(new ApiDtos.Register("john", "Other", "password123")));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        assertEquals(first.playerId(), auth.login(new ApiDtos.Login("IMESH", "password123")).playerId());
-        assertEquals("Imesh", auth.login(new ApiDtos.Login("imesh", "password123")).username());
+        assertEquals(first.playerId(), auth.login(new ApiDtos.Login("JOHN", "password123")).playerId());
+        assertEquals("John", auth.login(new ApiDtos.Login("john", "password123")).username());
     }
 
     @Test
