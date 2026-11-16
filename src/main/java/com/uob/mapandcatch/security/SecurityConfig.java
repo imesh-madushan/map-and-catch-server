@@ -48,8 +48,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(
-            HttpSecurity http, RateLimitProperties limits, ObjectMapper json, BearerTokenResolver bearerTokens) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, RateLimitProperties limits, ObjectMapper json, BearerTokenResolver bearerTokens) throws Exception {
         return http.cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

@@ -66,7 +66,9 @@ public class NotificationHub {
         }
     }
 
-    /** Sends an event to every connection of the player except the one that belongs to the given session. */
+    /**
+     * Sends an event to every connection of the player except the one that belongs to the given session.
+     */
     public void sendExcept(long playerId, String excludedSessionId, String name, Object data) {
         String body = json.writeValueAsString(data);
 
@@ -77,7 +79,9 @@ public class NotificationHub {
         }
     }
 
-    /** Tells the connections of one session that it was signed out, then closes them. */
+    /**
+     * Tells the connections of one session that it was signed out, then closes them.
+     * */
     public void closeSession(long playerId, String sessionId, String name, Object data) {
         String body = json.writeValueAsString(data);
 
@@ -90,12 +94,16 @@ public class NotificationHub {
         }
     }
 
-    /** Used only by tests, to check how many live streams a player has open. */
+    /**
+     * Used only by tests, to check how many live streams a player has open.
+     */
     public int connectionCount(long playerId) {
         return connections.getOrDefault(playerId, List.of()).size();
     }
 
-    /** Keeps idle connections alive for proxies, and closes the ones whose session ended with a password change. */
+    /**
+     * Keeps idle connections alive for proxies, and closes the ones whose session ended with a password change.
+     */
     @Scheduled(fixedDelay = 25000)
     public void heartbeat() {
         for (Map.Entry<Long, List<Connection>> entry : connections.entrySet()) {
@@ -114,7 +122,9 @@ public class NotificationHub {
         }
     }
 
-    /** Ends every open connection when the server shuts down, so it does not wait for them. */
+    /**
+     * Ends every open connection when the server shuts down, so it does not wait for them.
+     */
     @EventListener(ContextClosedEvent.class)
     public void closeAll() {
         connections.values().forEach(mine -> mine.forEach(connection -> connection.emitter().complete()));
