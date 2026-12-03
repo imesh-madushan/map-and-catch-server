@@ -93,7 +93,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return authentication.getName();
         }
 
-        return request.getRemoteAddr();
+        return ClientAddress.connectionOf(request);
     }
 
     /** Returns 0 when the request is allowed, otherwise the seconds until the window ends. */
